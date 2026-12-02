@@ -1,0 +1,21 @@
+{
+  "status": "ok",
+  "data": {
+    "aqi": 152,
+    "idx": 0,
+    "attributions": [
+      { "url": "https://app.cpcbccr.com/", "name": "Central Pollution Control Board (CPCB)" },
+      { "url": "https://waqi.info/", "name": "World Air Quality Index Project" }
+    ],
+    "city": { "geo": [18.676, 73.897], "name": "Alandi, Pune, India", "url": "https://aqicn.org/city/india/pune/alandi" },
+    "dominentpol": "pm25",
+    "iaqi": {
+      "pm25": { "v": 152 },
+      "pm10": { "v": 88 },
+      "no2": { "v": 12.4 },
+      "t": { "v": 24 },
+      "h": { "v": 61 }
+    },
+    "time": { "s": "2026-11-24 09:00:00", "tz": "+05:30", "v": 1763955000, "iso": "2026-11-24T09:00:00+05:30" }
+  }
+}

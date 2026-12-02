@@ -1,0 +1,534 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Scaffold and build the minimal playable Arena": [
+      {
+        "executionId": "d2866ec0-bf59-42a0-87b4-55ab2e1fd0d2",
+        "chatSessionId": "sess_d8252182-d156-446d-9694-04b9824d1e64",
+        "timestamp": 1795897097843
+      },
+      {
+        "executionId": "d2866ec0-bf59-42a0-87b4-55ab2e1fd0d2",
+        "chatSessionId": "sess_d8252182-d156-446d-9694-04b9824d1e64",
+        "timestamp": 1795897731831
+      }
+    ],
+    "1.2 Implement the simulation engine and wire it into the Arena": [
+      {
+        "executionId": "ea9b2611-9a62-42ed-9ecc-a43bb341b8b4",
+        "chatSessionId": "sess_071a10bb-e801-421b-be79-fd982b1dd8f9",
+        "timestamp": 1795897959373
+      },
+      {
+        "executionId": "ea9b2611-9a62-42ed-9ecc-a43bb341b8b4",
+        "chatSessionId": "sess_071a10bb-e801-421b-be79-fd982b1dd8f9",
+        "timestamp": 1795898033112
+      }
+    ],
+    "1.3 Checkpoint M1": [
+      {
+        "executionId": "3daeb1f1-2144-43a4-9c4d-843849ee476b",
+        "chatSessionId": "sess_15bb92dc-0636-40fe-b374-398c4e351713",
+        "timestamp": 1795898244400
+      },
+      {
+        "executionId": "3daeb1f1-2144-43a4-9c4d-843849ee476b",
+        "chatSessionId": "sess_15bb92dc-0636-40fe-b374-398c4e351713",
+        "timestamp": 1795898270220
+      }
+    ],
+    "1. M1 First playable Arena (Fri 27 Nov)": [
+      {
+        "executionId": "3daeb1f1-2144-43a4-9c4d-843849ee476b",
+        "chatSessionId": "sess_15bb92dc-0636-40fe-b374-398c4e351713",
+        "timestamp": 1795898270359
+      }
+    ],
+    "2.1 Add pure data modules and demo provider": [
+      {
+        "executionId": "1d5664d6-30ba-49c2-b631-c107640beba5",
+        "chatSessionId": "sess_835d7e02-51dc-4a61-a8a3-2155650abb93",
+        "timestamp": 1795898468598
+      },
+      {
+        "executionId": "1d5664d6-30ba-49c2-b631-c107640beba5",
+        "chatSessionId": "sess_835d7e02-51dc-4a61-a8a3-2155650abb93",
+        "timestamp": 1795898584072
+      }
+    ],
+    "2.2 Implement the visual-state composer and the city scene": [
+      {
+        "executionId": "73f2dc02-e36d-46a5-bc2d-21649283e88b",
+        "chatSessionId": "sess_c6529d10-a509-4ccb-bf98-88267dac1040",
+        "timestamp": 1795898746533
+      },
+      {
+        "executionId": "73f2dc02-e36d-46a5-bc2d-21649283e88b",
+        "chatSessionId": "sess_c6529d10-a509-4ccb-bf98-88267dac1040",
+        "timestamp": 1795899146302
+      }
+    ],
+    "2.3 Build dashboard, chart, reset and demo-data labelling": [
+      {
+        "executionId": "f6b9e94c-aba6-47be-b6b7-20dde72bf946",
+        "chatSessionId": "sess_321dec50-c3a0-489b-9c0e-8225421f880e",
+        "timestamp": 1795899267508
+      },
+      {
+        "executionId": "f6b9e94c-aba6-47be-b6b7-20dde72bf946",
+        "chatSessionId": "sess_321dec50-c3a0-489b-9c0e-8225421f880e",
+        "timestamp": 1795899493914
+      }
+    ],
+    "2.4 Write key interaction and import-boundary tests": [
+      {
+        "executionId": "525f0e5e-c027-4c55-bdda-df52eccce5bb",
+        "chatSessionId": "sess_aee6b2f1-11f8-4546-b9a3-0a8b4037f39e",
+        "timestamp": 1795899558036
+      },
+      {
+        "executionId": "525f0e5e-c027-4c55-bdda-df52eccce5bb",
+        "chatSessionId": "sess_aee6b2f1-11f8-4546-b9a3-0a8b4037f39e",
+        "timestamp": 1795899632651
+      }
+    ],
+    "2.5 Checkpoint M2": [
+      {
+        "executionId": "5d31adc9-a003-4cd5-aae5-e009772f9564",
+        "chatSessionId": "sess_ca1c0266-f078-4aa3-a1f9-5126282fe150",
+        "timestamp": 1795899792327
+      },
+      {
+        "executionId": "5d31adc9-a003-4cd5-aae5-e009772f9564",
+        "chatSessionId": "sess_ca1c0266-f078-4aa3-a1f9-5126282fe150",
+        "timestamp": 1795899817899
+      }
+    ],
+    "2. M2 Battle on demo data (Fri 27 to Sat 28 Nov)": [
+      {
+        "executionId": "5d31adc9-a003-4cd5-aae5-e009772f9564",
+        "chatSessionId": "sess_ca1c0266-f078-4aa3-a1f9-5126282fe150",
+        "timestamp": 1795899817982
+      }
+    ],
+    "3.1 Run the WAQI spike (hard limit 3 hours)": [
+      {
+        "executionId": "aec2caf5-4d85-4011-9e0c-6f2a87d7e41a",
+        "chatSessionId": "sess_b8263f53-c87f-4bad-85dc-a0b6dde1a42f",
+        "timestamp": 1795900225853
+      },
+      {
+        "executionId": "2ad4b67d-7abc-4cc8-b54b-f9d69287dd52",
+        "chatSessionId": "sess_1e1f1abd-0fcc-4fd2-8fd0-bc35c64fea33",
+        "timestamp": 1795942215716
+      },
+      {
+        "executionId": "31578722-fccd-45f4-a5f6-457e33551490",
+        "chatSessionId": "sess_b452b8a8-4afe-4b7b-b341-bacd9e08582e",
+        "timestamp": 1795943587407
+      },
+      {
+        "executionId": "6c15b5ee-e6ae-4101-8d9e-16db44e0798e",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1795969375503
+      },
+      {
+        "executionId": "ca113721-3182-4909-b6b9-02b300f69364",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1795972068475
+      }
+    ],
+    "3.3 Implement the server proxy, dev proxy and allowlist test": [
+      {
+        "executionId": "2ad4b67d-7abc-4cc8-b54b-f9d69287dd52",
+        "chatSessionId": "sess_1e1f1abd-0fcc-4fd2-8fd0-bc35c64fea33",
+        "timestamp": 1795942215852
+      },
+      {
+        "executionId": "2ad4b67d-7abc-4cc8-b54b-f9d69287dd52",
+        "chatSessionId": "sess_1e1f1abd-0fcc-4fd2-8fd0-bc35c64fea33",
+        "timestamp": 1795942312654
+      }
+    ],
+    "3.4 Implement providers, normalization, geocoding and fixture tests": [
+      {
+        "executionId": "e675b6bf-098e-4b92-b35d-132557fe4f94",
+        "chatSessionId": "sess_32eba0e9-1187-48d2-9522-a238adc3624d",
+        "timestamp": 1795942522909
+      },
+      {
+        "executionId": "e675b6bf-098e-4b92-b35d-132557fe4f94",
+        "chatSessionId": "sess_32eba0e9-1187-48d2-9522-a238adc3624d",
+        "timestamp": 1795942694040
+      },
+      {
+        "executionId": "fd7d8c61-75fe-4cce-867b-a00860099192",
+        "chatSessionId": "sess_32eba0e9-1187-48d2-9522-a238adc3624d",
+        "timestamp": 1795942804124
+      },
+      {
+        "executionId": "fd7d8c61-75fe-4cce-867b-a00860099192",
+        "chatSessionId": "sess_32eba0e9-1187-48d2-9522-a238adc3624d",
+        "timestamp": 1795942924947
+      }
+    ],
+    "3.5 Implement the resolver and `useAirQuality`": [
+      {
+        "executionId": "4033f5de-e276-4692-84aa-46d002177425",
+        "chatSessionId": "sess_aa20045d-1e29-4571-b4eb-aba7879e06f1",
+        "timestamp": 1795943009771
+      },
+      {
+        "executionId": "4033f5de-e276-4692-84aa-46d002177425",
+        "chatSessionId": "sess_aa20045d-1e29-4571-b4eb-aba7879e06f1",
+        "timestamp": 1795943125357
+      }
+    ],
+    "3.6 Build location search, geolocation and the provenance panel": [
+      {
+        "executionId": "7c48ac48-29f8-4be9-959e-befa685ba651",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1795972148623
+      },
+      {
+        "executionId": "7c48ac48-29f8-4be9-959e-befa685ba651",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1795973201990
+      },
+      {
+        "executionId": "376cfbab-16de-44d0-96f2-dfc347558eb7",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796061959857
+      },
+      {
+        "executionId": "376cfbab-16de-44d0-96f2-dfc347558eb7",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796062524453
+      }
+    ],
+    "8.1 Add the Creature_Form_Config (`src/data/creatureForms.js`) and its tests": [
+      {
+        "executionId": "075a6536-43ee-4d15-9e0e-836cc699eae1",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796102317381
+      },
+      {
+        "executionId": "075a6536-43ee-4d15-9e0e-836cc699eae1",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796102520619
+      },
+      {
+        "executionId": "075a6536-43ee-4d15-9e0e-836cc699eae1",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796102627216
+      }
+    ],
+    "8.2 Add visuals constants, `creatureMotionProfiles.js` and the pure creature progression": [
+      {
+        "executionId": "c1124fdd-d2bd-4425-ac5d-1a48b905dd3b",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796103141506
+      },
+      {
+        "executionId": "c1124fdd-d2bd-4425-ac5d-1a48b905dd3b",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796103297941
+      }
+    ],
+    "8.3 Update `composeVisualState` and `initialThreat` for the redesign": [
+      {
+        "executionId": "2ac827f5-6d63-4ff0-8a0c-5c06da1783b8",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796103341408
+      },
+      {
+        "executionId": "2ac827f5-6d63-4ff0-8a0c-5c06da1783b8",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796103575992
+      }
+    ],
+    "8.4 Implement the pure `creatureStateMachine` and Hurt_Tier": [
+      {
+        "executionId": "8aa0500e-8399-4b73-b3b8-55d34ba09cc4",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796103630137
+      },
+      {
+        "executionId": "8aa0500e-8399-4b73-b3b8-55d34ba09cc4",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796103799626
+      }
+    ],
+    "8.5 Implement the `useDeployment` reducer and hook": [
+      {
+        "executionId": "61b13ea0-b480-42d2-ad20-2d1faf0dd887",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796103864159
+      },
+      {
+        "executionId": "61b13ea0-b480-42d2-ad20-2d1faf0dd887",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796104007834
+      }
+    ],
+    "8.6 Rewire `App` to the Deployed_Interventions and add Deploy and Withdraw controls": [
+      {
+        "executionId": "f363cb1c-6943-40be-b712-ad8fe10d649f",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796104063430
+      },
+      {
+        "executionId": "f363cb1c-6943-40be-b712-ad8fe10d649f",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796104407484
+      }
+    ],
+    "8.7 Implement `buildBattleAnnouncement` (pure) and its tests": [
+      {
+        "executionId": "c759c5dc-6cbe-4569-b60a-2aff09f0df33",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796104470711
+      },
+      {
+        "executionId": "c759c5dc-6cbe-4569-b60a-2aff09f0df33",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796104578159
+      }
+    ],
+    "8.8 Implement `useCreatureAnimation` and the live region, and wire the creature state into `App`": [
+      {
+        "executionId": "a1689a53-39c7-4b3e-9e7c-274565a53550",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796104797914
+      },
+      {
+        "executionId": "a1689a53-39c7-4b3e-9e7c-274565a53550",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796105474372
+      }
+    ],
+    "8.9 Define the creature renderer contract and registry, and build Wisp and Leviathan": [
+      {
+        "executionId": "4da9604d-8409-4a70-857d-71835283dfe6",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796105566789
+      },
+      {
+        "executionId": "4da9604d-8409-4a70-857d-71835283dfe6",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796105921585
+      }
+    ],
+    "8.10 Build the remaining three renderers (Haze, Wraith, Banshee) and distinctness tests": [
+      {
+        "executionId": "9d7d28b7-ac69-44cf-ab48-7eb5c536f664",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796106125604
+      },
+      {
+        "executionId": "9d7d28b7-ac69-44cf-ab48-7eb5c536f664",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796106375886
+      },
+      {
+        "executionId": "aea9bfe0-5cb6-4c67-971c-e4b180a9ab51",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796152574881
+      },
+      {
+        "executionId": "aea9bfe0-5cb6-4c67-971c-e4b180a9ab51",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796153436239
+      }
+    ],
+    "8.11 Build `CreatureMotionLayer`, `CreatureView` and the Dormant renderer, and replace `FrankView` in the stage": [
+      {
+        "executionId": "916ce311-7bcb-4be6-b300-d76676f9b00d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796106497345
+      },
+      {
+        "executionId": "916ce311-7bcb-4be6-b300-d76676f9b00d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796107475275
+      },
+      {
+        "executionId": "a0c80946-1b32-4470-9510-cf7580c1c40e",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796107706386
+      },
+      {
+        "executionId": "a0c80946-1b32-4470-9510-cf7580c1c40e",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796109336313
+      }
+    ],
+    "8.12 Add city atmosphere tiers, particles and lightning gating to `CityScene`": [
+      {
+        "executionId": "1d0c8b42-ea23-442b-8678-3cfe1a5aa9a3",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796109410980
+      },
+      {
+        "executionId": "1d0c8b42-ea23-442b-8678-3cfe1a5aa9a3",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796109608455
+      },
+      {
+        "executionId": "5f4ef148-3bca-46a9-8586-9f715e6a6e47",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796109816692
+      },
+      {
+        "executionId": "5f4ef148-3bca-46a9-8586-9f715e6a6e47",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796110525793
+      }
+    ],
+    "8.14 Add ability theme tokens, flavour copy, sigils and the `RuneFrame` and `AbilitySigil` components": [
+      {
+        "executionId": "ab890acd-506b-4c15-9b49-8bf0ac60cea5",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796110622658
+      },
+      {
+        "executionId": "ab890acd-506b-4c15-9b49-8bf0ac60cea5",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796110805734
+      }
+    ],
+    "8.15 Evolve the Arsenal into `AbilityTray` and `AbilityCard`": [
+      {
+        "executionId": "3d787f3d-ea92-4663-806c-8c83d3aba84e",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796110936304
+      },
+      {
+        "executionId": "63d9a844-dfef-44a2-9b24-81d90269c2c5",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796111522459
+      },
+      {
+        "executionId": "63d9a844-dfef-44a2-9b24-81d90269c2c5",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796111532946
+      },
+      {
+        "executionId": "63d9a844-dfef-44a2-9b24-81d90269c2c5",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796120605014
+      }
+    ],
+    "8.13 Build the six Intervention_Response_Effects and the effect trigger": [
+      {
+        "executionId": "b989deeb-37b3-44eb-8b66-6dd53fbf3fed",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796132277798
+      },
+      {
+        "executionId": "b989deeb-37b3-44eb-8b66-6dd53fbf3fed",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796132754251
+      },
+      {
+        "executionId": "b989deeb-37b3-44eb-8b66-6dd53fbf3fed",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796132758782
+      },
+      {
+        "executionId": "fd1e4e69-a1dd-43b1-96c8-f747717e1667",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796150266110
+      },
+      {
+        "executionId": "fd1e4e69-a1dd-43b1-96c8-f747717e1667",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796150271403
+      },
+      {
+        "executionId": "fd1e4e69-a1dd-43b1-96c8-f747717e1667",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796152403528
+      }
+    ],
+    "8.16 Build `BattleHud`, `PowerMeter` and the Results expander": [
+      {
+        "executionId": "4ad2a48c-2acc-40c5-825f-f8d925e5f8a0",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796221159850
+      },
+      {
+        "executionId": "4ad2a48c-2acc-40c5-825f-f8d925e5f8a0",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796223928577
+      }
+    ],
+    "8.17 Build `ArenaLayout`, `layoutConfig.js` and `ProvenanceLine`, and reposition existing panels": [
+      {
+        "executionId": "8a04882c-13e7-45a8-8038-26e636ddd8a9",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796223998376
+      },
+      {
+        "executionId": "8a04882c-13e7-45a8-8038-26e636ddd8a9",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796225322964
+      }
+    ],
+    "8.18 Remove the single-face Frank and rework the affected existing tests": [
+      {
+        "executionId": "e101bf39-7575-4327-9961-5a23d7a2fca0",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796225817947
+      },
+      {
+        "executionId": "e101bf39-7575-4327-9961-5a23d7a2fca0",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796225953773
+      }
+    ],
+    "8.19 Accessibility, reduced-motion and flash-safety pass": [
+      {
+        "executionId": "2e2eb0ef-077e-4dc4-992c-fade4bc38e53",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796226013891
+      },
+      {
+        "executionId": "2e2eb0ef-077e-4dc4-992c-fade4bc38e53",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796227530436
+      }
+    ],
+    "8.22 Checkpoint M2A: redesign complete": [
+      {
+        "executionId": "9587789e-f64a-457b-af30-882705b2f77b",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796227619817
+      },
+      {
+        "executionId": "9587789e-f64a-457b-af30-882705b2f77b",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796228780648
+      }
+    ],
+    "8. M2A Arena redesign: creature system (inserted after M2, before the first deploy task 3.7)": [
+      {
+        "executionId": "9587789e-f64a-457b-af30-882705b2f77b",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796228780760
+      }
+    ],
+    "3.7 Add Vercel configuration, secret scan script and first deploy": [
+      {
+        "executionId": "dfb73961-89e7-438f-960a-5c7421c3bbb7",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796228877361
+      },
+      {
+        "executionId": "dfb73961-89e7-438f-960a-5c7421c3bbb7",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796229505532
+      }
+    ]
+  }
+}

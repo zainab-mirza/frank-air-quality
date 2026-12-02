@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Creature part-level micro-motion (task 8.11). Driven by the shared motion layer (CreatureMotionLayer):
+   the layer sets data-idle-style from the form's profile and adds .creature-loop only while a loop plays
+   and reduced motion is off. Renderers hold no animation. Nothing flashes: opacity stays between 0.75
+   and 1 and every cycle is longer than 0.8 s. */
+@keyframes creature-flicker {
+  0%, 100% { opacity: 1; }
+  22% { opacity: 0.82; }
+  41% { opacity: 0.95; }
+  63% { opacity: 0.78; }
+  80% { opacity: 0.96; }
+}
+@keyframes creature-eye-wander {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(3px, -2px); }
+  66% { transform: translate(-3px, 2px); }
+}
+@keyframes creature-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+@keyframes creature-hair-stream {
+  0%, 100% { transform: skewX(-4deg); }
+  50% { transform: skewX(4deg); }
+}
+@keyframes creature-quake {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+@keyframes creature-face-late {
+  from { opacity: 0; }
+}
+
+.creature-loop [data-part] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.creature-loop[data-idle-style='flicker-bob'] [data-part='aura'] {
+  animation: creature-flicker 2.6s ease-in-out infinite;
+}
+.creature-loop[data-idle-style='creep-drift'] [data-part='face'] {
+  animation: creature-eye-wander 6s ease-in-out infinite;
+}
+.creature-loop[data-idle-style='glide-sway'] [data-part='fringe'] {
+  transform-origin: 50% 0;
+  animation: creature-sway 6s ease-in-out infinite;
+}
+.creature-loop[data-idle-style='tremble-rush'] [data-part='fringe'] {
+  transform-origin: 50% 0;
+  animation: creature-hair-stream 0.9s ease-in-out infinite;
+}
+.creature-loop[data-idle-style='breathe-quake'] [data-part='limbs'] {
+  animation: creature-quake 4s ease-in-out infinite;
+}
+/* Entering form: the eyes open last (profile flags eyesLast and fringeFirst). One-shot. */
+.creature-motion[data-phase='in'][data-in-eyes-last='true'] [data-part='face'],
+.creature-motion[data-phase='in'][data-in-fringe-first='true'] [data-part='face'] {
+  animation: creature-face-late 0.4s ease-out 0.25s backwards;
+}

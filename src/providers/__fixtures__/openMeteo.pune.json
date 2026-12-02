@@ -1,0 +1,30 @@
+{
+  "latitude": 18.5,
+  "longitude": 73.75,
+  "generationtime_ms": 0.21,
+  "utc_offset_seconds": 19800,
+  "timezone": "Asia/Kolkata",
+  "timezone_abbreviation": "GMT+5:30",
+  "current_units": {
+    "time": "iso8601",
+    "interval": "seconds",
+    "us_aqi": "USAQI",
+    "pm2_5": "μg/m³",
+    "pm10": "μg/m³",
+    "nitrogen_dioxide": "μg/m³",
+    "sulphur_dioxide": "μg/m³",
+    "carbon_monoxide": "μg/m³",
+    "ozone": "μg/m³"
+  },
+  "current": {
+    "time": "2026-11-24T09:00",
+    "interval": 900,
+    "us_aqi": 118,
+    "pm2_5": 41.2,
+    "pm10": 66.5,
+    "nitrogen_dioxide": 18.3,
+    "sulphur_dioxide": 9.1,
+    "carbon_monoxide": 412,
+    "ozone": null
+  }
+}
