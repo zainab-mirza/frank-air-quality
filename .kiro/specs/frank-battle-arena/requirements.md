@@ -109,6 +109,22 @@ Technical constraints: React (function components and hooks), Vite, JavaScript (
 - **Battle_Announcement**: A short text message built from plain data by a pure function. It describes a Deploy, Withdraw, hurt, Transformation, Defeat, Reset, or rebase event and always marks the content as simulated or fictional.
 - **Battle_Live_Region**: The polite ARIA live region that carries Battle_Announcements.
 - **Creature_Text_Alternative**: The dynamic text that describes the creature (form name and number, simulated power, state, and the word "fictional") for assistive technology and for the visible caption.
+- **Living_Scene**: The set of decorative presentation effects added by the Living Scene upgrade (Requirements 39 to 45): Emergence, Roaming, Fog_Banks, the Deploy_Reaction, the Transformation_Burst, the Victory_Clearing, and the Victory_Glow. The Living_Scene is drawn with SVG, Framer Motion, and CSS only, uses no prerecorded video, and is derived only from the Creature_Animation_State, the Hurt_Tier, the phase token, the composed City_Visual_State values, and the running Intervention_Response_Effect.
+- **Creature_View**: The React component of the Battle_Arena that draws the creature stage, the Creature_Renderer layers, the creature labels, and the Creature_Text_Alternative.
+- **Stage**: The clipped hero area of the Battle_Arena that contains the City_Scene and the Creature_View.
+- **Art_Box**: The square drawing area of the Creature_View, with a side equal to the Stage height, in which every Creature_Renderer draws in a 200 by 200 viewBox with the ground line at y = 190.
+- **Emergence**: The one-shot entrance in which a steady creature layer rises out of a fog bank for EMERGENCE_MS and opens its eyes near the end. Emergence is a presentation effect and not a Creature_Animation_State.
+- **Roam_Layer**: The shared wrapper around all creature layers that applies Roaming and is shared by the leaving and entering layers of a Transformation.
+- **Roaming**: The slow, deterministic, looping horizontal and vertical movement of the creature inside the Stage while the Creature_Animation_State is idle.
+- **Roam_Pose**: The pair of horizontal and vertical offsets, and the facing, that Roaming applies to the Roam_Layer for one phase of the loop.
+- **Roam_Clamp**: The pure function that limits the Roam_Pose so that the Art_Box core stays inside the Stage and clear of the label stack in the lower left of the Stage.
+- **Fog_Bank**: One of two to four layered SVG shapes with soft gradients that replace the two flat haze rectangles of the City_Scene and that drift with parallax. A Fog_Bank is a layer, not a particle.
+- **Deploy_Reaction**: The pair of a Scene_Smoke_Puff at the creature and a Fog_Bank pulse that plays when the creature enters the hurt state after an accepted Deploy.
+- **Scene_Smoke_Puff**: A short group of at most three dark smoke elements drawn at the creature anchor.
+- **Transformation_Burst**: The dark smoke ring and puffs that hide the form swap of a Transformation.
+- **Victory_Clearing**: The sequence after the Defeat animation in which the creature retreats into smoke, the Fog_Banks slide away, and the Victory_Glow rises.
+- **Victory_Glow**: The decorative soft warm gradient layer that rises from the bottom of the Stage during the Victory_Clearing.
+- **Scene_Epoch**: An integer owned by the Battle_Arena that increases by one on every Reset_Control activation and every change of the Selected_Location, so that the Creature_View mounts a new steady creature layer for each of those events.
 
 ## Requirements
 
@@ -774,6 +790,127 @@ Technical constraints: React (function components and hooks), Vite, JavaScript (
 6. THE project SHALL keep the existing Simulation_Engine tests unchanged and passing.
 7. THE project SHALL add no property-testing library, SHALL use table-driven examples and deterministic sweeps, and SHALL use no live network in these tests.
 
+### Requirement 39: Creature emergence
+
+**User Story:** As a user, I want Frank… to rise out of a fog bank when the creature first appears, so that the arena feels alive from the first moment.
+
+#### Acceptance Criteria
+
+1. WHEN a steady creature layer for a Creature_Form mounts while the Creature_Animation_State is idle and the Reduced_Motion_Preference is not active, THE Creature_View SHALL play the Emergence for EMERGENCE_MS, a named constant with a default of 1200 milliseconds and a value between 1000 and 1400 milliseconds.
+2. THE Creature_View SHALL mount a new steady creature layer when the creature changes from the Dormant_State to a Creature_Form (including the first reading after the page loads), when the Scene_Epoch changes (a Reset_Control activation or a change of the Selected_Location), and when a new reading replaces the current reading for the same Selected_Location and changes the form id.
+3. WHILE the Emergence plays, THE Creature_View SHALL raise the creature layer from below the ground line to its resting position while the layer opacity rises from 0 to 1 and a fog group at the ground line covers the lower part of the creature, and SHALL remove the fog group by the end of EMERGENCE_MS.
+4. WHILE the Emergence plays, THE Creature_View SHALL keep the face part of the creature hidden until at least 70 percent of EMERGENCE_MS has elapsed and SHALL show the face part by the end of EMERGENCE_MS (the eyes open last).
+5. THE Creature_View SHALL derive the Emergence only from the mounting of the steady creature layer, SHALL add no Creature_Animation_State, SHALL dispatch no event into the Creature_State_Machine, and SHALL start no timer.
+6. WHEN the Creature_Animation_State leaves idle while the Emergence plays (for example hurt after an accepted Deploy), THE Creature_View SHALL end the Emergence at once, SHALL show the creature in the normal state for the new Creature_Animation_State, SHALL queue no further Emergence, and SHALL leave the start time and the duration of the hurt, transformation, and defeat phases unchanged.
+7. THE Creature_View SHALL NOT play the Emergence again when a Transformation completes, when a steady layer keeps the same layer key, or when the Reduced_Motion_Preference changes during a session.
+8. WHILE the Reduced_Motion_Preference is active, THE Creature_View SHALL show the creature layer immediately with a fade of at most REDUCED_MOTION_TRANSITION_MS and SHALL render no fog group and no Emergence motion.
+9. THE Creature_View SHALL keep the Creature_Text_Alternative, the form label, and the "Simulated" power label available from the moment the layer mounts, independent of the Emergence progress.
+10. THE Emergence fog group SHALL contain at most 3 elements, SHALL be decorative, SHALL expose `aria-hidden` to assistive technology, SHALL ignore pointer events, and SHALL contain no text.
+
+### Requirement 40: Creature roaming
+
+**User Story:** As a user, I want Frank… to drift slowly around the stage while idle, so that the creature looks alive without ever covering the labels or the controls.
+
+#### Acceptance Criteria
+
+1. WHILE the Creature_Animation_State is idle, the Emergence has ended, no Intervention_Response_Effect is running, a Creature_Form is shown, the Reduced_Motion_Preference is not active, and the Stage is at least ROAM_MIN_STAGE_WIDTH_PX wide, THE Roam_Layer SHALL apply Roaming as a looping Roam_Pose with a loop period between 18000 and 30000 milliseconds, a horizontal amplitude of at most 18 percent of the Stage width, and a vertical amplitude of at most 3 percent of the Stage height, with the limits defined as the named constants ROAM_PERIOD_MIN_MS, ROAM_PERIOD_MAX_MS, ROAM_X_FRACTION_MAX, and ROAM_Y_FRACTION_MAX.
+2. THE Roam_Layer SHALL add the Roaming to the existing float and breathing idle motion of the shared creature motion layer without changing the idle motion values.
+3. THE Roam_Pose SHALL be a pure function of the roam configuration and the loop phase, SHALL use no randomness and no clock, and SHALL return the centre pose for loop phase 0 and for loop phase 1.
+4. THE Creature_Motion_Profiles module SHALL define one roam configuration (loop period, horizontal fraction, vertical fraction) per Creature_Form id, and THE Roam_Layer SHALL read the configuration by form id with no conditional on a form name.
+5. THE Roam_Clamp SHALL limit the Roam_Pose so that, for every loop phase and every Stage at least ROAM_MIN_STAGE_WIDTH_PX wide, the core of the Art_Box (the central ROAM_CORE_FRACTION of its width) stays inside the Stage with a margin of ROAM_STAGE_MARGIN_PX, stays right of the label stack reserve of ROAM_LABEL_RESERVE_PX measured from the left edge of the Stage, and leaves room for the idle glide of at most the idle margin fraction of the Stage width.
+6. THE Roam_Clamp SHALL limit the vertical offset so that the ground line of the Art_Box stays inside the Stage, and the vertical amplitude fraction SHALL NOT exceed the fraction of the Art_Box between the ground line and the bottom edge.
+7. THE Roam_Layer SHALL flip the creature facing with a horizontal scale change that lasts ROAM_TURN_MS (a named constant, default 400 milliseconds) at the fixed loop phases listed in ROAM_TURN_PHASES, and SHALL use no randomness to choose the turn time.
+8. WHEN the Creature_Animation_State changes to hurt, transformation, or defeat, or WHEN an Intervention_Response_Effect starts, THE Roam_Layer SHALL move smoothly to the centre pose within ROAM_RECENTRE_MS (a named constant, default 400 milliseconds), SHALL hold the centre pose and the forward facing while that condition applies, and SHALL resume Roaming from the centre pose when the Creature_Animation_State is idle again and no Intervention_Response_Effect runs.
+9. WHILE the Creature_Animation_State is attack, THE Roam_Layer SHALL hold the current Roam_Pose and the current loop phase without moving to the centre pose, and SHALL resume the loop from the held phase when the Creature_Animation_State is idle again.
+10. THE Roam_Layer SHALL wrap every creature layer of the Creature_View, so that the leaving layer and the entering layer of a Transformation share one Roam_Pose and stay aligned.
+11. WHILE the Reduced_Motion_Preference is active, THE Roam_Layer SHALL apply no Roaming and SHALL keep the creature at the centre pose.
+12. WHILE the victory message is displayed, THE Roam_Layer SHALL keep the creature at the centre pose, so that the creature never overlaps the victory message, the Battle_Hud, the creature labels, or any control.
+13. THE Roam_Layer SHALL start no timer, SHALL dispatch no event into the Creature_State_Machine, and SHALL change neither the attack interval nor the attack phase.
+
+### Requirement 41: City fog capture
+
+**User Story:** As a user, I want the city to disappear into layered, drifting fog when the starting air is bad and to clear as my strategy improves, so that the scene shows the stakes of the fiction at a glance.
+
+#### Acceptance Criteria
+
+1. THE City_Scene SHALL replace the two flat haze rectangles with between 2 and FOG_BANK_COUNT_MAX (a named constant with a default of 4) Fog_Banks, each drawn as an SVG shape with a soft gradient fill and with no animated blur filter.
+2. THE City_Scene SHALL compute the opacity and the vertical coverage of each Fog_Bank as a pure function of the composed smog opacity and the City_Atmosphere_Tier only, so that the opacity of every Fog_Bank is non-decreasing in the smog opacity, the number of visible Fog_Banks is non-decreasing in the City_Atmosphere_Tier, and no Fog_Bank opacity exceeds 1.
+3. WHEN the Improvement_Percentage rises and the composed smog opacity falls, THE City_Scene SHALL lower the opacity and the coverage of the Fog_Banks, so that a high Initial_Threat_Level shows heavy fog and a strong improvement shows thin fog.
+4. THE City_Scene SHALL NOT read the Measured_Aqi, the Modelled_Aqi, the Aqi_Category, any Pollutant_Reading, or any provider value to draw the Fog_Banks.
+5. WHILE the Reduced_Motion_Preference is not active, THE City_Scene SHALL drift the Fog_Banks horizontally with parallax, with at least 2 different drift directions, at least 3 different loop periods, drift distances of at most FOG_DRIFT_PX_MAX, and loop periods of at least FOG_PERIOD_MIN_S seconds, all as named constants.
+6. WHILE the Reduced_Motion_Preference is active, THE City_Scene SHALL render the Fog_Banks without drift, with the same opacity and coverage values, and with fades of at most REDUCED_MOTION_TRANSITION_MS.
+7. THE City_Scene SHALL count the Fog_Banks as layers, SHALL NOT count them against TOTAL_PARTICLE_MAX, and SHALL keep the number of simultaneously mounted Living_Scene layers (the Fog_Banks, the Fog_Bank pulse veil, the Emergence fog group, and the Victory_Glow) at or below LIVING_SCENE_LAYER_MAX, a named constant with a default of 8.
+8. THE City_Scene SHALL draw the Fog_Banks above the skyline and the persistent intervention elements and below the creature, SHALL hide the Fog_Banks from assistive technology, and SHALL ignore pointer events on the Fog_Banks.
+9. THE City_Scene SHALL keep the continuous City_Visual_State values of Requirement 7.2 and the City_Atmosphere_Tier of Requirement 34.2 unchanged.
+
+### Requirement 42: Deploy reaction in the scene
+
+**User Story:** As a user, I want the scene to recoil with a puff of dark smoke and a pulse of fog when my Deploy hits Frank…, so that each accepted Deploy feels like an impact.
+
+#### Acceptance Criteria
+
+1. WHEN the Creature_Animation_State enters hurt with a Hurt_Tier other than none after an accepted Deploy, THE Creature_View SHALL play one Scene_Smoke_Puff at the creature anchor with at most DEPLOY_PUFF_ELEMENT_COUNT elements (a named constant with a default of 3), a duration of at most DEPLOY_PUFF_MS (a named constant with a default of 600 milliseconds), and an opacity ramp of at least 300 milliseconds.
+2. WHEN the Creature_Animation_State enters hurt with a Hurt_Tier other than none after an accepted Deploy, THE City_Scene SHALL pulse the Fog_Banks once by raising their opacity by at most DEPLOY_FOG_PULSE_DELTA (a named constant with a default of 0.12) and returning to the composed value within DEPLOY_FOG_PULSE_MS (a named constant with a default of 700 milliseconds).
+3. THE Living_Scene SHALL start the Scene_Smoke_Puff and the Fog_Bank pulse at the entry of the hurt state, which the existing impact delay of Requirement 33 and the Battle sequence already sets, and SHALL add no phase, no event, no delay, and no timer other than the existing timers owned by the Creature_Animation_Hook.
+4. THE Battle_Arena SHALL play the Deploy_Reaction only for a hurt state that follows an accepted Deploy, and SHALL play no Deploy_Reaction for a Toggle, an Intensity_Slider, a Withdraw, a Reset_Control activation, a location change, a reading change, an ignored Deploy, or a Deploy whose Hurt_Tier is none.
+5. WHEN a new hurt state is entered while a Deploy_Reaction plays, THE Creature_View SHALL replace the running Scene_Smoke_Puff, so that at most one Scene_Smoke_Puff exists at a time.
+6. WHEN the Creature_Animation_State changes to transformation or defeat, THE Creature_View SHALL remove a running Scene_Smoke_Puff without waiting for DEPLOY_PUFF_MS.
+7. THE Deploy_Reaction SHALL cause no attackTick, no attack phase, and no counter-attack, and SHALL change no number, no Simulation_Result, and no announcement.
+8. WHILE the Reduced_Motion_Preference is active, THE Living_Scene SHALL render no Scene_Smoke_Puff and no Fog_Bank pulse, and the existing static hurt state SHALL remain the only reaction.
+
+### Requirement 43: Transformation smoke burst
+
+**User Story:** As a user, I want a Transformation to hide behind a burst of dark smoke, so that the form swap looks like a transformation and not like a cut.
+
+#### Acceptance Criteria
+
+1. WHEN the Creature_Animation_State enters transformation and the Reduced_Motion_Preference is not active, THE Creature_View SHALL play one Transformation_Burst at the creature anchor inside PHASE_DURATIONS_MS.transformation, consisting of one smoke ring and at most BURST_PUFF_COUNT dark puffs (a named constant with a default of 5).
+2. THE Transformation_Burst SHALL use dark smoke colours only, SHALL use no bright or white element, SHALL stay at or below BURST_MAX_OPACITY (a named constant with a default of 0.85), and SHALL cause no brightness flash.
+3. THE Transformation_Burst SHALL reach an opacity of at least BURST_COVER_OPACITY_MIN (a named constant with a default of 0.6) no later than the TRANSFORM_LEAVE_FRACTION point of the transformation duration, so that the burst covers the form swap.
+4. WHILE the leaving layer of a Transformation plays, THE Creature_View SHALL dissolve the leaving form into the smoke before the TRANSFORM_LEAVE_FRACTION point, and WHEN the TRANSFORM_LEAVE_FRACTION point is reached, THE Creature_View SHALL emerge the entering form out of the smoke and SHALL show the entering form at full opacity by the end of the transformation duration.
+5. THE Creature_View SHALL draw the Transformation_Burst inside the Roam_Layer, so that the burst, the leaving layer, and the entering layer share one position.
+6. WHEN a multi-threshold jump causes one Transformation (Requirement 30.6), THE Creature_View SHALL play exactly one Transformation_Burst.
+7. THE Transformation_Burst SHALL end by itself at the end of the transformation duration, SHALL NOT loop, and WHEN a deployResolved event interrupts the transformation (Requirement 33.8), THE Creature_View SHALL remove the Transformation_Burst at once.
+8. THE Transformation_Burst SHALL NOT change the transformation duration, the TRANSFORM_LEAVE_FRACTION value, the worst-case sequence length, or BATTLE_SEQUENCE_MAX_MS.
+9. WHILE the Reduced_Motion_Preference is active, THE Creature_View SHALL render no Transformation_Burst and no static puff, and SHALL change the form with a fade of at most REDUCED_MOTION_TRANSITION_MS (Requirement 36.7).
+10. THE Transformation_Burst elements (the ring and the puffs) SHALL count against CREATURE_SMOKE_MAX and SHALL NOT raise the total number of simultaneously animated particle elements above TOTAL_PARTICLE_MAX.
+
+### Requirement 44: Victory clearing
+
+**User Story:** As a user, I want the scene to show the creature retreating into smoke and the fog and gloom lifting when I win, so that the victory feels earned and calm.
+
+#### Acceptance Criteria
+
+1. WHEN the Creature_Animation_State is defeat and the Reduced_Motion_Preference is not active, THE Creature_View SHALL play the existing defeat animation for PHASE_DURATIONS_MS.defeat and SHALL then retreat the creature, by sinking by at most RETREAT_SINK_FRACTION of the Art_Box height, shrinking to RETREAT_SCALE_END, and fading into a shrinking Scene_Smoke_Puff of at most RETREAT_PUFF_COUNT elements, over RETREAT_MS (a named constant with a default of 1200 milliseconds).
+2. THE Creature_View SHALL keep the rest-pose data attributes and the creature test ids of Requirements 35 and 36 present for the whole time the Creature_Animation_State is defeat, including after the retreat ends, so that the Creature_Text_Alternative and the defeated state stay unchanged.
+3. WHEN the Creature_Animation_State enters defeat and the Reduced_Motion_Preference is not active, THE City_Scene SHALL slide the Fog_Banks away in their drift direction over FOG_CLEAR_MS (a named constant with a default of 1500 milliseconds) while their opacity falls to the cleared value, and SHALL keep the Fog_Banks cleared until the Reset_Control is activated or the Selected_Location changes.
+4. THE City_Scene SHALL raise the city lights through the existing composed lightLevel value, and SHALL NOT add a separate lighting value for the Victory_Clearing.
+5. WHEN the Creature_Animation_State enters defeat and the Reduced_Motion_Preference is not active, THE City_Scene SHALL raise the Victory_Glow gradually, as a warm amber and gold gradient from the bottom of the Stage upward, with a ramp of at least 1500 milliseconds (VICTORY_GLOW_RAMP_MS, default 2000 milliseconds), a peak opacity of at most 0.2 (VICTORY_GLOW_PEAK_OPACITY, default 0.18), no flash, and no loop.
+6. THE Battle_Arena SHALL keep the victory message, the Battle_Over_State lock that starts when the defeating Deploy is accepted, and the Reset_Control behaviour of Requirements 6.7, 30.8, and 30.9 unchanged by the Victory_Clearing.
+7. WHILE the Reduced_Motion_Preference is active and the Creature_Animation_State is defeat, THE Living_Scene SHALL show a static end state consisting of the creature in its dimmed rest pose at RETREAT_REDUCED_OPACITY, cleared Fog_Banks, and a steady warm tint of at most 0.2 opacity, with fades of at most REDUCED_MOTION_TRANSITION_MS.
+8. WHEN the Reset_Control is activated or the Selected_Location changes, THE Living_Scene SHALL remove the Victory_Glow within STATE_TRANSITION_MS, SHALL restore the Fog_Banks to the composed values of the new initial state, and SHALL play the Emergence of Requirement 39.
+9. THE retreat smoke puff, the Fog_Bank slide, and the Victory_Glow SHALL be decorative, SHALL expose `aria-hidden` to assistive technology, SHALL ignore pointer events, and SHALL contain no text.
+
+### Requirement 45: Living scene safety and accessibility
+
+**User Story:** As a user who relies on assistive technology or has motion sensitivity, I want the new scene effects to be silent, decorative, flash-safe, and switchable by my motion preference, so that the richer scene never harms my experience or hides a control.
+
+#### Acceptance Criteria
+
+1. THE Living_Scene SHALL render every new visual element as decorative, SHALL expose `aria-hidden` to assistive technology on each, SHALL ignore pointer events on each, SHALL give each no text and no focusable or interactive element, and SHALL NOT change the keyboard focus order or move keyboard focus.
+2. THE Living_Scene SHALL add no live region, no `role="status"`, and no `aria-live` attribute, and SHALL leave the Battle_Live_Region, the caption, and the Battle_Announcement of Requirement 36 unchanged.
+3. WHILE the Reduced_Motion_Preference is active, THE Living_Scene SHALL render no Emergence motion, no Roaming, no Fog_Bank drift, no Deploy_Reaction, no Transformation_Burst, no retreat motion, and no Victory_Glow ramp, SHALL still change the Creature_Form, the Creature_Animation_State, and the static end states of Requirements 41.6 and 44.7, and SHALL use fades of at most REDUCED_MOTION_TRANSITION_MS.
+4. WHEN the Reduced_Motion_Preference changes during a session, THE Living_Scene SHALL apply the new preference without a page reload (Requirement 36.8).
+5. THE Living_Scene SHALL use dark smoke only for the Scene_Smoke_Puff, the Transformation_Burst, and the retreat puff, SHALL use no full-screen red flash, SHALL give every glow (the Victory_Glow and the Emergence fog highlight) an opacity ramp of at least 300 milliseconds, and SHALL give the Victory_Glow an opacity ramp of at least 1500 milliseconds and a peak opacity of at most 0.2.
+6. FOR ALL Deploy sequences with the worst-case timing of Requirement 36.9 (the minimum gap between response effects, the minimum dispatch gap, and the lightning spacing), THE Battle_Arena SHALL keep the number of flash-capable onsets (the hurt pulse together with the Scene_Smoke_Puff and the Fog_Bank pulse as one onset, each Intervention_Response_Effect, each lightning glow, and each Transformation_Burst) at or below three in any window of one second.
+7. THE Living_Scene SHALL keep the number of creature smoke elements (aura smoke, Scene_Smoke_Puff, Transformation_Burst, and retreat puff together) at or below CREATURE_SMOKE_MAX and SHALL keep the sum of the creature smoke, atmosphere, and response-effect elements at or below TOTAL_PARTICLE_MAX, as required by Requirement 34.4.
+8. THE Living_Scene SHALL use no randomness and no clock reads in any render or pure function, so that the same inputs always give the same output.
+9. THE Living_Scene SHALL derive its visuals only from the Creature_Animation_State, the Hurt_Tier, the phase token, the Scene_Epoch, the defeated flag, the composed smog opacity, light level, and City_Atmosphere_Tier, the running Intervention_Response_Effect, and the Reduced_Motion_Preference, and SHALL read no Measured_Aqi, Modelled_Aqi, Aqi_Category, Pollutant_Reading, provider, or AI value.
+10. THE Living_Scene SHALL leave unchanged the Simulation_Engine and its math, the provider architecture, the impact delay of 450 milliseconds, the hurt, transformation, and defeat durations, BATTLE_SEQUENCE_MAX_MS, the Deploy rules of Requirement 31, the semantics of the Creature_State_Machine, the Battle_Over_State lock, the data separation of Requirement 37, the Creature_Renderer_Registry, the Battle_Hud, and the ability tray, and SHALL make no AI request.
+11. THE project SHALL verify the Living_Scene on desktop Stage sizes of 1440 by 900, 1280 by 800, and 1024 by 768 pixels, SHALL define Roaming as off below ROAM_MIN_STAGE_WIDTH_PX, and SHALL add no mobile-specific implementation or mobile test for the Living_Scene.
+12. THE project SHALL use no prerecorded video or WebM asset, no WebGL, no Canvas, and no Three.js for the Living_Scene, and SHALL draw every Living_Scene element with SVG, Framer Motion, and CSS.
+13. THE project SHALL provide Vitest and React Testing Library tests for the pure Living_Scene functions (the Roam_Pose, the Roam_Clamp, the Fog_Bank states, and the smoke budget clamp), for each effect with fake timers where a duration applies, for the reduced-motion behaviour of each effect, for the decorative rules of criterion 1 and the live-region rule of criterion 2, and for the import boundary of the new modules, and SHALL use no live network and no property-testing library.
+
 ## Arena Redesign: Supersession and Traceability
 
 This section is the source of truth for what the Arena redesign changed. Requirement numbers 1 to 28 are not renumbered. Every changed or superseded criterion keeps its number and carries a marker in its text.
@@ -807,8 +944,30 @@ This section is the source of truth for what the Arena redesign changed. Require
 | 23.5 | Unchanged (composer inputs); the form is computed by the progression function | 30.2 |
 | Glossary: Frank, Intervention_Card, Toggle, Threat_Mapping, Frank_Visual_State, City_Visual_State, Frank_Power_Level, Reset_Control, Simulation_Result, Earlier_Selections_Marker | Changed | Glossary |
 | New | Requirements 29 to 38 | Not applicable |
+| New (Living Scene upgrade) | Requirements 39 to 45 | Not applicable |
 
 Existing tests and code that the redesign affects are listed in the design document, section "Arena redesign: impact and migration".
+
+## Living Scene Upgrade: Refinement and Traceability
+
+Requirements 39 to 45 add a decorative presentation layer on top of Requirements 29 to 38. The text of every existing criterion is unchanged. The table lists which existing requirements the new requirements refine or must keep intact. A "Refines" entry means the new criterion adds detail inside the existing rule. A "Keeps" entry means the new criterion must not change the existing rule.
+
+| Existing requirement | Relation | New requirements |
+|---|---|---|
+| 29.1, 29.9 (creature forms and silhouettes), 35.1 to 35.3, 35.9 (renderer abstraction and shared motion layer) | Refines: the Creature_View adds Emergence, Roaming, the burst, and the retreat around the unchanged renderers, outside any Creature_Renderer | 39, 40, 43, 44 |
+| 30.6 (one Transformation for a multi-threshold jump) | Refines: one Transformation_Burst per Transformation, inside the unchanged transformation duration | 43.6, 43.8 |
+| 30.8, 30.9 (Defeat, Battle_Over_State lock) | Keeps: the lock and the victory message stay immediate and unchanged | 44.6 |
+| 33.1 to 33.14 (Creature_State_Machine, hook-owned timers, attack rules) | Keeps: no new state, event, or timer, and no attack caused by a Deploy | 39.5, 40.13, 42.3, 42.7, 45.10 |
+| 34.4 (particle budgets) | Refines: transient smoke counts against CREATURE_SMOKE_MAX, Fog_Banks are layers with their own budget | 41.7, 43.10, 45.7 |
+| 34.5 (lightning) | Keeps: lightning rules and its suppression during battle activity | 45.6 |
+| 34.9 (reduced-motion highlight, no ambient particle motion) | Refines: the same rule extended to the Living_Scene | 45.3 |
+| 36.7, 36.8 (reduced motion, preference change) | Refines: per-effect reduced-motion behaviour | 39.8, 40.11, 41.6, 42.8, 43.9, 44.7, 45.3, 45.4 |
+| 36.9 (flash safety, three flashes per second) | Refines: the combined worst case includes the new effects | 45.5, 45.6 |
+| 7.2, 34.2 (continuous city values, stable atmosphere tier) | Keeps: the Fog_Banks follow the composed values and add no value | 41.2, 41.9, 44.4 |
+| 37.1 to 37.7 (real data starts the creature only, no AI creature facts) | Keeps: the Living_Scene reads no AQI, pollutant, provider, or AI value | 41.4, 45.9, 45.10 |
+| 35.8 (no WebGL, Canvas, Three.js) | Extended: also no prerecorded video | 45.12 |
+
+Conflicts: the Living Scene upgrade needs no change to the wording of any existing criterion. Two interpretation notes are recorded in the design document ("Living Scene (cinematic creature and city)", section "Interpretation notes"): the animated Fog_Banks are defined as layers and not as particles for Requirement 34.4, and the retreat after the Defeat animation continues after the rest pose that the Battle sequence beat 5b describes at the end of the defeat phase.
 
 ## Out of Scope for This Sprint
 
@@ -821,6 +980,8 @@ The following items are deferred, not deleted. Each stays documented for later w
 - Persistent, shared, or edge caching of provider data.
 - fast-check and other property-testing infrastructure.
 - WebGL, Canvas, and Three.js.
+- Prerecorded video and WebM backgrounds or creature clips (Living Scene upgrade). The final submission video is a screen recording of the running app.
+- Mobile-specific implementation and mobile testing of the Living Scene upgrade (desktop and web only).
 
 ## Candidate Data Sources (Unverified)
 
@@ -854,3 +1015,9 @@ The following decisions are deferred to design time and need the user's input.
 17. **Arena redesign, provenance placement (final)**: The Air_Quality_Panel may sit below the Arsenal, with the header provenance line and the Demo_Banner kept above the stage (Requirement 14.2 and 14.7).
 18. **Arena redesign, defeat lock-out (final)**: Controls lock once a defeating Deploy is accepted, until Reset or a new location (Requirements 30.9, 31.6, 31.16).
 19. **Arena redesign, breakpoints (final)**: 768 pixels and 1024 pixels (Requirement 14.8).
+20. **Living Scene upgrade, no video (final)**: The cinematic upgrade uses no prerecorded video or WebM. It uses the existing SVG, Framer Motion, and CSS architecture (Requirements 39 to 45). The final submission video is a screen recording of the running app.
+21. **Living Scene upgrade, scope (final)**: Desktop and web only, verified at 1440 by 900, 1280 by 800, and 1024 by 768 pixels. No mobile implementation and no mobile testing for the Living Scene. Roaming is off below the named minimum Stage width (Requirement 40.1).
+22. **Living Scene upgrade, unchanged systems (final)**: The simulation engine, the provider architecture, the battle timing (impact delay 450 milliseconds, the hurt, transformation, and defeat durations, BATTLE_SEQUENCE_MAX_MS), the Deploy rules, the Creature_State_Machine semantics, the defeat lock, the data separation, the Creature_Renderer_Registry, the Battle_Hud, and the ability tray do not change (Requirement 45.10). No randomness, no new live region, no AI, no counter-attack, and no menace beat. The attack stays the periodic idle-only attack.
+23. **Living Scene upgrade, real data (final)**: The real, modelled, or demo reading still sets only the starting form. Fog density, lighting, and every other Living_Scene value follow the composed fictional visual values and never a raw AQI or pollutant value (Requirements 41.4 and 45.9).
+24. **Living Scene upgrade, attack and roaming (final)**: The attack plays at the current Roam_Pose, and Roaming holds its pose during the attack without recentring (Requirement 40.9).
+25. **Living Scene upgrade, reduced motion for the burst (final)**: Under reduced motion the Transformation_Burst is not rendered at all (no static puff), and the form changes with a fade of at most REDUCED_MOTION_TRANSITION_MS (Requirement 43.9).

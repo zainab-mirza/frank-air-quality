@@ -142,6 +142,48 @@ describe('import boundaries (structure.md)', () => {
     expect(bad).toEqual([])
   })
 
+  it('the Living_Scene visuals modules exist and import only src/visuals (no React, providers, simulation or ai)', () => {
+    const visuals = path.join(SRC, 'visuals')
+    const files = ['livingScene', 'livingSceneConstants'].map((n) => path.join(visuals, n + '.js'))
+    const bad = []
+    for (const file of files) {
+      expect(fs.existsSync(file), rel(file)).toBe(true)
+      for (const imp of importsOf(file)) {
+        if (isReact(imp.spec) || imp.target === null || !inside(imp.target, visuals)) bad.push(`${rel(file)} -> ${imp.spec}`)
+      }
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('the Living_Scene components and hook import no provider, simulation or ai module', () => {
+    const forbidden = ['providers', 'simulation', 'ai'].map((n) => path.join(SRC, n))
+    const arena = path.join(SRC, 'features', 'arena')
+    const files = [
+      'CreatureRoamLayer.jsx',
+      'CreatureEmergenceFog.jsx',
+      'SceneSmokePuff.jsx',
+      'TransformBurst.jsx',
+      'CityFogBanks.jsx',
+      'VictoryGlow.jsx',
+      'CreatureView.jsx',
+      'CityScene.jsx',
+      'BattleArena.jsx',
+    ].map((n) => path.join(arena, n))
+    files.push(path.join(SRC, 'hooks', 'useDeployReaction.js'))
+    const bad = files.flatMap((file) => {
+      expect(fs.existsSync(file), rel(file)).toBe(true)
+      return importsOf(file)
+        .filter((i) => i.target !== null && forbidden.some((f) => inside(i.target, f)))
+        .map((i) => `${rel(file)} -> ${i.spec}`)
+    })
+    expect(bad).toEqual([])
+  })
+
+  it('useDeployReaction imports nothing but React', () => {
+    const file = path.join(SRC, 'hooks', 'useDeployReaction.js')
+    expect(importsOf(file).filter((i) => i.target !== null).map((i) => i.spec)).toEqual([])
+  })
+
   it('src/ holds no secrets: no process.env and no secret-like VITE_ variables', () => {
     const bad = []
     for (const file of listFiles(SRC)) {

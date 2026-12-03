@@ -65,6 +65,8 @@ export default function App({ airQualityOptions, searchLocations, geolocation, s
   const { rebase, deployResolved } = creature
   // One-shot Intervention_Response_Effect. Played only by an accepted Deploy that raises the contribution.
   const responseEffect = useResponseEffect(reduceMotion)
+  // Increases on Reset and every location change (the handlers that rebase), so the creature re-emerges.
+  const [sceneEpoch, setSceneEpoch] = useState(0)
   const [announcement, setAnnouncement] = useState('')
   const announce = (event) => setAnnouncement(buildBattleAnnouncement(event))
 
@@ -75,6 +77,7 @@ export default function App({ airQualityOptions, searchLocations, geolocation, s
     resetDeployment()
     responseEffect.clear()
     rebase(startFormIndex)
+    setSceneEpoch((n) => n + 1)
     announce({ kind: 'reset', formName: formNameOf(startFormIndex) })
   }
   const handleCandidateSelected = (candidate) => {
@@ -212,6 +215,7 @@ export default function App({ airQualityOptions, searchLocations, geolocation, s
             creature={creature}
             initialThreat={initialThreat}
             responseEffect={responseEffect.effect}
+            sceneEpoch={sceneEpoch}
             hud={
               <BattleHud
                 simulation={simulation}

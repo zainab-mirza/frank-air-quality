@@ -130,6 +130,21 @@ describe('Arena progression, reset and live region', () => {
     expect(screen.queryByTestId('victory-message')).toBeNull()
   })
 
+  it('Reset with the same start form re-emerges the creature (new sceneEpoch layer key), no Transformation', async () => {
+    renderAppWithAqi(175)
+    await waitForStartForm(4)
+    const steady = () => screen.getAllByTestId('creature-layer').find((l) => l.dataset.layerRole === 'steady')
+    await waitFor(() => expect(steady()).toHaveAttribute('data-layer-key', 'banshee:0'), WAIT)
+    fireEvent.click(screen.getByRole('button', { name: /reset/i }))
+    // The old layer fades out while the new one (new key) emerges.
+    const entering = view().querySelector('[data-layer-key="banshee:1"]')
+    expect(entering).toHaveAttribute('data-layer-role', 'steady')
+    expect(entering).toHaveAttribute('data-emerging', 'true')
+    expect(screen.getByTestId('creature-emergence-fog')).toHaveAttribute('aria-hidden', 'true')
+    expect(view().dataset.transforming).toBe('false')
+    expect(battle().creatureState).toBe('idle')
+  })
+
   it('shows the victory message at defeat, and draws the pending form for the defeat pose', async () => {
     renderAppWithAqi(175)
     await waitForStartForm(4)

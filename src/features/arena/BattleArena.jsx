@@ -1,4 +1,5 @@
 import { useReducedMotionPreference } from '../../hooks/useReducedMotionPreference.js'
+import { useDeployReaction } from '../../hooks/useDeployReaction.js'
 import CityScene from './CityScene.jsx'
 import CreatureView from './CreatureView.jsx'
 import { DATA_TYPES } from '../air-quality/airQualityView.js'
@@ -21,11 +22,12 @@ const LABELLED_DATA_TYPES = ['modelled', 'demo']
  * responseEffect is the running `{ id, token }` from useResponseEffect, or null.
  * hud is an optional node (the BattleHud) shown in a strip directly under the stage, so it never covers the creature.
  */
-export default function BattleArena({ visualState, severityLevel, creature, initialThreat, responseEffect = null, hud = null }) {
+export default function BattleArena({ visualState, severityLevel, creature, initialThreat, responseEffect = null, hud = null, sceneEpoch = 0 }) {
   const reduceMotion = useReducedMotionPreference()
   const transitionSec = (reduceMotion ? REDUCED_MOTION_TRANSITION_MS : STATE_TRANSITION_MS) / 1000
   // Lightning is held back while a hurt, transformation or defeat phase or a response effect is running.
   const battleBusy = responseEffect !== null || !['idle', 'dormant', undefined].includes(creature?.animationState)
+  const { reactionId } = useDeployReaction(creature)
   const dataTypeBadge = LABELLED_DATA_TYPES.includes(initialThreat.dataType) ? DATA_TYPES[initialThreat.dataType] : null
 
   return (
@@ -43,6 +45,8 @@ export default function BattleArena({ visualState, severityLevel, creature, init
           animateLoops={!reduceMotion}
           responseEffect={responseEffect}
           lightningSuppressed={battleBusy}
+          reactionId={reactionId}
+          sceneVictory={creature?.animationState === 'defeat'}
         />
         <CreatureView
           creature={creature}
@@ -54,6 +58,9 @@ export default function BattleArena({ visualState, severityLevel, creature, init
           dataTypeBadge={dataTypeBadge}
           defeated={severityLevel === 'Minimal'}
           victoryMessage={VICTORY_MESSAGE}
+          sceneEpoch={sceneEpoch}
+          responseEffectActive={responseEffect !== null}
+          reactionId={reactionId}
         />
       </div>
       {hud}

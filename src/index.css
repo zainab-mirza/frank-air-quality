@@ -68,3 +68,7 @@
 .creature-motion[data-phase='in'][data-in-fringe-first='true'] [data-part='face'] {
   animation: creature-face-late 0.4s ease-out 0.25s backwards;
 }
+/* Emergence: the eyes open last. Delay and length come from constants through inline variables. */
+.creature-motion[data-emerging='true'] [data-part='face'] {
+  animation: creature-face-late var(--emergence-face-ms) ease-out var(--emergence-face-delay) backwards;
+}

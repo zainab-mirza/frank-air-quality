@@ -1,4 +1,4 @@
-﻿# Design Document
+# Design Document
 
 ## Overview
 
@@ -19,6 +19,10 @@ This revision replaces the single-face Frank… with a five-form creature system
 - **AI unaffected.** No creature field is added to the AI facts builder in this revision (Requirement 37.7).
 
 The full design for this system is in the section "Arena Redesign: Creature System" after Components and Interfaces: Battle Arena visuals. The rest of this document (provider research, AI layer, server architecture, etc.) is unchanged by this revision except for the explicit notes added there.
+
+### Living Scene upgrade (cinematic creature and city, this revision)
+
+A tightly scoped, decorative visual upgrade on top of the creature system (Requirements 39 to 45). The creature rises out of fog when it first appears, roams slowly while idle, the city is covered by layered drifting fog banks that follow the composed smog value, a Deploy hit adds a dark smoke puff and a fog pulse, a Transformation hides behind a dark smoke burst, and a win ends with the creature retreating into smoke, the fog sliding away and a soft warm glow rising. Decisions (final): no prerecorded video or WebM, SVG plus Framer Motion plus CSS only, desktop and web only, no randomness, no new live region, no AI. Unchanged: the simulation engine, the provider architecture, the battle timing rules, the Deploy rules, the Creature_State_Machine semantics, the defeat lock, the data separation, the renderer registry, the HUD and the ability tray. The final submission video is a screen recording of the app. The design is in the section "Living Scene (cinematic creature and city)" after "Arena Redesign: Creature System".
 
 Date context: the schedule was re-baselined on Fri 27 Nov 2026 (D12). The internal target is a playable, polished MVP by Sun 29 Nov evening. Mon 30 Nov is buffer. Submission is Thu 3 Dec 2026, and Fri 4 Dec is an emergency buffer only. See the Implementation Sequence.
 
@@ -1464,6 +1468,308 @@ Traceability: the beat numbering keeps "7. Settle" unchanged and beat 6 is inten
 
 Existing tests that need updating (not written by this workflow; listed for the implementation phase): `App.test.jsx` and `App.location.test.jsx` (toggle/slider no longer move the score; Deploy does), `BattleArena.test.jsx` (`frank-placeholder` testid and `data-expression` attribute are superseded by `CreatureView`/renderer testids and `data-form-number`), `composeVisualState.test.js` (extended for `cityAtmosphereTier`/particle count; expression assertions removed).
 
+## Living Scene (cinematic creature and city)
+
+This section is additive to "Arena Redesign: Creature System". It implements Requirements 39 to 45. It adds only decorative presentation. It changes no number, no state machine semantic, no timer owner and no provider or AI behaviour.
+
+Final decisions: no prerecorded video or WebM (the final submission video is a screen recording of the app). SVG plus Framer Motion plus CSS only, in the existing architecture. Desktop and web only, verified at 1440 by 900, 1280 by 800 and 1024 by 768. No randomness. No new live region. No AI. No counter-attack or menace beat: the attack stays the periodic idle-only attack. Real or modelled AQI still sets only the starting form. Fog density, lighting and every other Living_Scene value follow the composed fictional values (`smogOpacity`, `lightLevel`, `cityAtmosphereTier`, effective threat, improvement), never a raw AQI or pollutant value.
+
+Unchanged by this section: `runSimulation` and the math, the provider architecture, the battle timing rules (`DEPLOY_IMPACT_DELAY_MS` 450, `PHASE_DURATIONS_MS` hurt, transformation and defeat, `BATTLE_SEQUENCE_MAX_MS`), the Deploy rules, `creatureStateMachine.js`, the defeat lock, the data separation, the renderer registry, the HUD and the ability tray.
+
+### Data flow (what drives each effect)
+
+Nothing flows from providers, AQI, pollutants or AI. Every input is already a prop or a derived value of `BattleArena`.
+
+| Effect | Inputs | Derived in | Notes |
+|---|---|---|---|
+| Emergence | steady layer key (form id plus `sceneEpoch`), `creature.animationState`, `reduceMotion` | `CreatureView` (local `emergedKey` state, no timer) | Plays when a steady layer mounts while idle. Cut when the state leaves idle |
+| Roaming | `creature.animationState`, `responseEffect !== null`, `emerging`, `defeated`, `reduceMotion`, form id (profile roam config), stage size | `CreatureRoamLayer` (pure `getRoamMode`, `getRoamPose`, `resolveRoamAmplitudes`) | Mode `run`, `hold`, `centre` or `off` |
+| Fog banks | `city.smogOpacity`, `city.cityAtmosphereTier`, `sceneVictory`, `reduceMotion` | `CityFogBanks` (pure `computeFogBankStates`) | No AQI input |
+| Deploy reaction | `reactionId` from `useDeployReaction(creature)`, `creature.hurtTier`, `reduceMotion` | `BattleArena` passes the id to `CreatureView` (puff) and `CityScene` (pulse veil) | Counts entries into `hurt`. No timer, no new phase |
+| Transformation burst | `creature.animationState === 'transformation'`, `phaseToken`, `reduceMotion` | `CreatureView` | Layered by the existing `role` of the two layers |
+| Victory clearing | `creature.animationState === 'defeat'`, `reduceMotion` | `CreatureView` (retreat) and `CityScene` (fog slide, `VictoryGlow`) | Starts at defeat entry. Lights follow the existing `lightLevel` |
+
+`BattleArena` gains one prop from `App`: `sceneEpoch` (integer, increases on Reset and on every location change, in the same handlers that already call `rebase`). `reactionId` is computed inside `BattleArena` by `useDeployReaction`. `sceneVictory` is `creature?.animationState === 'defeat'`. The victory message keeps using `severityLevel === 'Minimal'`, so the message and the control lock stay immediate (Requirements 30.9 and 44.6).
+
+`useDeployReaction(creature)` (`src/hooks/useDeployReaction.js`) returns `{ reactionId, hurtTier }`. It increments `reactionId` each time `animationState` becomes `hurt` from another state, or `phaseToken` changes while in `hurt` (an interrupting Deploy). A creature can enter `hurt` only from `deployResolved` with a Hurt_Tier other than none (Requirements 33.5 and 33.14), so the id counts accepted, non-ignored Deploys that produced a hit and nothing else. The hook holds render-time derived state only and starts no timer. It resets `reactionId` to 0 when `animationState` is `dormant`. The pure helper `isHurtEntry(previous, next)` is exported for tests.
+
+### Component and file plan
+
+New files (names are the plan, tests sit next to them):
+
+| File | Role |
+|---|---|
+| `src/visuals/livingSceneConstants.js` | Named constants for the Living_Scene (table below). Imports only `./constants.js` |
+| `src/visuals/livingScene.js` | Pure functions: `getRoamMode`, `getRoamPose`, `resolveRoamAmplitudes`, `getRoamOffsetPx`, `computeFogBankStates`, `clampAuraSmoke`. Imports only `src/visuals/` modules. No React, no randomness, no clock |
+| `src/visuals/creatureMotionProfiles.js` | Extended: each form profile gains `roam: { periodMs, xFraction, yFraction }` (pure constants, imports nothing, caps cross-checked by a test like the existing shake caps) |
+| `src/hooks/useDeployReaction.js` | Counts hurt entries (above) |
+| `src/features/arena/CreatureRoamLayer.jsx` | The Roam_Layer wrapper around all creature layers. Drives a `phase` and a `blend` motion value with Framer `animate()` (no `setTimeout`, no `setInterval`) |
+| `src/features/arena/creatureMotionVariants.js` | Extended: `buildEmergenceTarget`, `buildRetreatTarget` (pure builders, reduced-motion aware) |
+| `src/features/arena/CreatureEmergenceFog.jsx` | The Emergence fog group (3 soft gradient ellipses at the ground line) |
+| `src/features/arena/CreatureMotionLayer.jsx` | Extended: optional `emerging` prop that sets `data-emerging` and the CSS variables for the late-eyes cue |
+| `src/features/arena/SceneSmokePuff.jsx` | Dark puff for the Deploy_Reaction and the retreat (kind `deploy` or `retreat`) |
+| `src/features/arena/TransformBurst.jsx` | Dark ring plus puffs for a Transformation |
+| `src/features/arena/CityFogBanks.jsx` | Replaces the two flat haze rectangles in `CityScene`. Keeps the test id `city-haze` on its root group |
+| `src/features/arena/VictoryGlow.jsx` | Warm bottom-to-top gradient layer |
+| `src/features/arena/CreatureView.jsx`, `BattleArena.jsx`, `CityScene.jsx`, `src/index.css` | Extended (see impact table) |
+
+All new components are decorative: `aria-hidden="true"`, `pointer-events-none`, no text, no focusable element. Their DOM carries only data attributes for tests: `data-emerging`, `data-roam-mode`, `data-retreating`, `data-fog-bank-count`, `data-reaction-id`.
+
+#### Constants (`src/visuals/livingSceneConstants.js`)
+
+| Constant | Default | Rule |
+|---|---|---|
+| `EMERGENCE_MS` | 1200 | 1000 to 1400 |
+| `EMERGENCE_EYES_FRACTION` | 0.75 | At least 0.7 and below 1 |
+| `EMERGENCE_RISE_FRACTION` | 0.12 | Of the Art_Box height, below the ground line at the start |
+| `EMERGENCE_FOG_ELEMENT_COUNT` | 3 | At most 3 |
+| `ROAM_X_FRACTION_MAX` | 0.18 | Of the Stage width |
+| `ROAM_Y_FRACTION_MAX` | 0.03 | Of the Stage height. At most `ROAM_GROUND_MARGIN_FRACTION` |
+| `ROAM_GROUND_LINE_FRACTION` | 0.95 | Ground line y = 190 of 200 |
+| `ROAM_GROUND_MARGIN_FRACTION` | 0.05 | `1 - ROAM_GROUND_LINE_FRACTION` |
+| `ROAM_PERIOD_MIN_MS`, `ROAM_PERIOD_MAX_MS` | 18000, 30000 | |
+| `ROAM_TURN_MS` | 400 | Facing flip duration |
+| `ROAM_TURN_PHASES` | `[0.25, 0.75]` | Loop phases where the horizontal extreme is reached |
+| `ROAM_RECENTRE_MS` | 400 | Not above the shortest hurt phase (400) |
+| `ROAM_CORE_FRACTION` | 0.6 | Central share of the Art_Box width that holds the creature body |
+| `ROAM_STAGE_MARGIN_PX` | 16 | |
+| `ROAM_LABEL_RESERVE_PX` | 300 | Width of the bottom-left label stack plus clearance, measured in task 9.1 (about 270 px worst case plus 30 px clearance; the real label row measures about 230 px at 1440) |
+| `ROAM_IDLE_MARGIN_FRACTION` | 0.06 | Of the Stage width. Equals `MOTION_GLIDE_FRACTION_CAP` (a test keeps them equal) |
+| `ROAM_MIN_STAGE_WIDTH_PX` | 900 | Roaming is `off` below this |
+| `FOG_BANK_COUNT_MAX` | 4 | |
+| `FOG_BANKS_BY_TIER` | `[2, 2, 3, 4, 4]` | Visible banks per City_Atmosphere_Tier, at most `FOG_BANK_COUNT_MAX` |
+| `FOG_COVERAGE_MIN` | 0.55 | Vertical coverage at the lowest smog opacity |
+| `FOG_PEAK_ALPHA` | 0.7 | Peak gradient stop alpha before the bank opacity |
+| `FOG_DRIFT_PX_MAX`, `FOG_PERIOD_MIN_S` | 100, 15 | Drift in SVG viewBox units, period in seconds |
+| `FOG_BANKS` | four entries (id, y, height, weight, driftPx, periodS, direction) | Parallax: far and slow, near and fast |
+| `FOG_CLEAR_MS`, `FOG_CLEAR_SLIDE_PX` | 1500, 120 | Slide in the bank's direction |
+| `DEPLOY_PUFF_MS`, `DEPLOY_PUFF_ELEMENT_COUNT` | 600, 3 | Opacity ramp 300 ms in and 300 ms out |
+| `DEPLOY_PUFF_MAX_OPACITY` | 0.7 | |
+| `DEPLOY_FOG_PULSE_MS`, `DEPLOY_FOG_PULSE_DELTA` | 700, 0.12 | Equal to `STATE_TRANSITION_MS` by default |
+| `BURST_RING_COUNT`, `BURST_PUFF_COUNT` | 1, 5 | |
+| `BURST_MAX_OPACITY`, `BURST_COVER_OPACITY_MIN` | 0.85, 0.6 | Cover reached by `TRANSFORM_LEAVE_FRACTION` |
+| `RETREAT_MS`, `RETREAT_SINK_FRACTION`, `RETREAT_SCALE_END` | 1200, 0.06, 0.55 | Starts `PHASE_DURATIONS_MS.defeat.none` (1000) after defeat entry |
+| `RETREAT_PUFF_COUNT` | 4 | |
+| `RETREAT_REDUCED_OPACITY` | 0.35 | Dimmed rest pose under reduced motion |
+| `VICTORY_GLOW_RAMP_MS`, `VICTORY_GLOW_PEAK_OPACITY` | 2000, 0.18 | Ramp at least 1500, peak at most 0.2 |
+| `VICTORY_GLOW_REDUCED_OPACITY`, `VICTORY_GLOW_HEIGHT_FRACTION` | 0.12, 0.6 | |
+| `LIVING_SCENE_LAYER_MAX` | 8 | Layer budget (below) |
+| `PUFF_ANCHOR` | `{ x: 0.5, y: 0.62 }` | Creature anchor inside the Art_Box (shared 200 by 200 viewBox) |
+
+Colour tokens for the new smoke and glow live in `creatureTheme.js`: `smoke-dark` and `smoke-mid` (both dark stone greys, relative luminance at or below 0.1), `fog-grey`, and `glow-amber` and `glow-gold`.
+
+### Stage layers (updated z-order)
+
+The table of "Stage layers (z-order, bottom to top)" stays valid. The Living_Scene adds sub-layers without a new z level.
+
+| z | Layer | Living_Scene additions |
+|---|---|---|
+| 0 | Sky | Unchanged. Lightning glow overlay unchanged |
+| 2 | Near city | Unchanged |
+| 3 | Atmosphere | `CityFogBanks` (up to 4 drifting banks and one pulse veil) replaces the two flat haze rectangles. Atmosphere particles stay above the banks. `VictoryGlow` div sits above the SVG and below the lightning overlay |
+| 4 | Creature | `CreatureRoamLayer` is the outermost wrapper inside the Art_Box. Inside it: the creature layers, then per layer the emergence fog group (above the art, at the ground line), `SceneSmokePuff`, `TransformBurst` and the retreat puff (all at `PUFF_ANCHOR`) |
+| 5 to 7 | Response effects, HUD, tray | Unchanged |
+
+Nesting inside the Art_Box (outside to inside): `CreatureRoamLayer` > `AnimatePresence` > layer `motion.div` (existing fade, plus the emergence keyframes for a steady layer and the burst opacity for the two Transformation layers) > retreat `motion.div` (steady layer, defeat only) > `CreatureMotionLayer` > renderer. The emergence fog, puff and burst elements are siblings of `CreatureMotionLayer` inside the layer `motion.div`, so they move with the Roam_Layer.
+
+### Timing table
+
+| Beat | Trigger | Start | Duration | Constant |
+|---|---|---|---|---|
+| Emergence | Steady layer mounts, state idle | Mount | 1200 ms. Face visible from 900 ms | `EMERGENCE_MS`, `EMERGENCE_EYES_FRACTION` |
+| Roam loop | `getRoamMode === 'run'` | After emergence ends and no response effect | 18 to 30 s per form, looping | `ROAM_*`, profile roam config |
+| Roam turn | Fixed phases 0.25 and 0.75 | Phase point | 400 ms | `ROAM_TURN_MS` |
+| Roam recentre | Mode `centre` | Mode change | 400 ms | `ROAM_RECENTRE_MS` |
+| Deploy puff | Hurt entry (`reactionId` change) | Hurt entry, which already carries the 450 ms impact delay | 600 ms | `DEPLOY_PUFF_MS` |
+| Fog pulse | Same | Same | 700 ms | `DEPLOY_FOG_PULSE_MS` |
+| Transformation burst | `animationState === 'transformation'` | Phase start | 700 ms (the phase). Cover by 280 ms | `PHASE_DURATIONS_MS.transformation`, `TRANSFORM_LEAVE_FRACTION` |
+| Defeat animation | Existing | Defeat entry | 1000 ms | Unchanged |
+| Retreat | `animationState === 'defeat'` | Defeat entry plus 1000 ms (Framer `delay`) | 1200 ms | `RETREAT_MS` |
+| Fog clear | Same | Defeat entry | 1500 ms | `FOG_CLEAR_MS` |
+| Victory glow | Same | Defeat entry | 2000 ms ramp, then steady | `VICTORY_GLOW_RAMP_MS` |
+
+No beat adds a `setTimeout` or `setInterval`. Delays and durations are Framer Motion transition values. `BATTLE_SEQUENCE_MAX_MS` is unaffected because no beat extends a hurt, transformation or defeat phase: the retreat, clear and glow run after defeat entry in the terminal `defeat` state, and the puff and pulse end inside or shortly after hurt without delaying the next phase.
+
+### Creature emergence
+
+- The steady layer key becomes `${form.id}:${sceneEpoch}`. A key change mounts a new steady layer in these cases: dormant to form (including the first reading after load), Reset or location change (`sceneEpoch` changes), and a retry that changes the form id. A Transformation keeps the target layer key, so the entering layer becomes the steady layer without a remount and no Emergence replays. The `sceneEpoch` suffix is applied only to a steady layer. The two Transformation layers keep their form-id keys.
+- `CreatureView` keeps one `emergedKey` in `useState`. `emerging` is `true` when the steady layer exists, `animationState === 'idle'`, `!reduceMotion`, and `emergedKey !== steadyKey`. The layer `motion.div` animates keyframes (`y` from `EMERGENCE_RISE_FRACTION` below to 0, `opacity` 0 to 1) through `animate`, not `initial`, so `AnimatePresence initial={false}` cannot skip them. `onAnimationComplete` sets `emergedKey`. An effect also sets `emergedKey` as soon as the steady layer exists and `animationState !== 'idle'`, so an event that cuts the Emergence cannot replay it when the state returns to idle.
+- When `emerging` turns false, the layer target switches to the settled values with a zero-duration transition (cut, no queue). The hurt, transformation and defeat phases start on their own schedule from the hook, so the cut never delays or alters them (Requirement 39.6).
+- Eyes open last: `CreatureMotionLayer` receives `emerging` and sets `data-emerging="true"`. A CSS rule in `src/index.css` reuses the `creature-face-late` keyframe: `.creature-motion[data-emerging='true'] [data-part='face'] { animation: creature-face-late var(--emergence-face-ms) ease-out var(--emergence-face-delay) backwards }`. The variables are set inline from constants (`EMERGENCE_EYES_FRACTION * EMERGENCE_MS` as the delay and the rest of the duration as the length). No magic number lives in the stylesheet.
+- `CreatureEmergenceFog` mounts only while `emerging`: 3 ellipses with soft radial gradients at the ground line, opaque at the start, then drifting apart and fading to 0 over `EMERGENCE_MS`. The text alternative, form label and power label render from mount (Requirement 39.9).
+- Reduced motion: `emerging` is always false. The layer fades in with the existing fade of at most `REDUCED_MOTION_TRANSITION_MS`. No fog group.
+
+### Creature roaming
+
+Pure functions in `src/visuals/livingScene.js`:
+
+```js
+// phase is the loop position in [0, 1]. roam = { periodMs, xFraction, yFraction } from the form profile.
+getRoamMode({ animationState, responseEffectActive, emerging, victory, reduceMotion, hasForm, stageWidthPx })
+  // 'off'    reduceMotion, no form, dormant, or stageWidthPx < ROAM_MIN_STAGE_WIDTH_PX (the creature stays centred)
+  // 'hold'   animationState === 'attack' (freeze the phase, keep the pose; no recentre)
+  // 'centre' hurt, transformation, defeat, victory, emerging, or responseEffectActive
+  // 'run'    otherwise (idle)
+getRoamPose(roam, phase) // -> { xUnit, yUnit, scaleX }
+  // xUnit = sin(2 pi phase), yUnit = sin(4 pi phase), both 0 at phase 0 and 1
+  // scaleX: +1, flips to -1 over ROAM_TURN_MS / periodMs of the loop starting at each ROAM_TURN_PHASES entry (linear), back to +1 at 0.75, +1 at phase 1
+resolveRoamAmplitudes({ stageWidthPx, stageHeightPx, artSizePx }, roam) // -> { leftPx, rightPx, upPx, downPx }
+getRoamOffsetPx(amplitudes, pose) // -> { dx, dy, scaleX }; dx = xUnit >= 0 ? xUnit * rightPx : xUnit * leftPx
+```
+
+Clamp math (the Roam_Clamp). With stage width `W`, stage height `H`, Art_Box side `A = H`, `coreHalf = ROAM_CORE_FRACTION * A / 2`, `centreX = W / 2` and `idle = ROAM_IDLE_MARGIN_FRACTION * W`:
+
+- `rightRoom = W - ROAM_STAGE_MARGIN_PX - (centreX + coreHalf) - idle`
+- `leftRoom = (centreX - coreHalf) - max(ROAM_STAGE_MARGIN_PX, ROAM_LABEL_RESERVE_PX) - idle`
+- `rightPx = clamp(min(roam.xFraction * W, rightRoom), 0, +inf)`, `leftPx = clamp(min(roam.xFraction * W, leftRoom), 0, +inf)`
+- `groundMarginPx = ROAM_GROUND_MARGIN_FRACTION * A`, `upPx = downPx = min(roam.yFraction * H, groundMarginPx)`
+
+Scaling each side separately keeps the motion smooth (no flat spot against a wall) and keeps the bounds exact. The art box core never crosses the left reserve or the right margin, and the ground line (0.95 of the Art_Box) never leaves the Stage because `downPx` is at most the 0.05 margin. The Roam_Layer is `off` below `ROAM_MIN_STAGE_WIDTH_PX`, where the clamp could not hold.
+
+Illustrative amplitudes with `A = 448` (Stage minimum height 28 rem; stage width taken as the viewport minus 48 px, confirmed by measurement in tasks 9.1 and 9.8):
+
+| Viewport | `W` | `leftPx` | `rightPx` | Reading |
+|---|---|---|---|---|
+| 1440 by 900 | 1392 | 178 | 251 | Roams both ways (wisp, `xFraction` 0.18), left side limited by the label reserve and the idle margin |
+| 1280 by 800 | 1232 | 108 | 222 | Roams mostly rightward |
+| 1024 by 768 | 976 | 0 | 176 | Roams only to the right of the centre, never over the labels |
+| 1024 wide, measured real stage about 913 to 928 | 920 | 0 | 166 | Above `ROAM_MIN_STAGE_WIDTH_PX` (900), so roaming is on and rightward only. Below 900 it is `off` |
+
+Amplitudes use the wisp `xFraction` (0.18) and are rounded. Forms with a smaller `xFraction` roam less.
+
+Per-form roam config (design defaults, caps checked by test; the Wraith already glides laterally in its idle loop, so its fraction is smaller):
+
+| Form | `periodMs` | `xFraction` | `yFraction` |
+|---|---|---|---|
+| wisp | 22000 | 0.18 | 0.03 |
+| haze | 28000 | 0.18 | 0.015 |
+| wraith | 20000 | 0.14 | 0.02 |
+| banshee | 18000 | 0.16 | 0.03 |
+| leviathan | 30000 | 0.09 | 0.01 |
+
+`CreatureRoamLayer` implementation: two Framer motion values. `phase` (0 to 1) loops with `animate(phase, [0, 1], { duration: periodMs / 1000, ease: 'linear', repeat: Infinity })` while the mode is `run`. `blend` (0 to 1) eases to 1 in `run` and `hold` and to 0 in `centre`, over `ROAM_RECENTRE_MS`. In `hold` the `phase` animation is stopped (`stop()`) and `blend` stays at 1. On leaving `hold` the loop restarts from the held phase to 1 and then repeats. In `centre` the phase animation is stopped, and on return to `run` the loop continues from the frozen phase while `blend` rises from 0, so the pose starts at the centre and no jump occurs. `x`, `y` and `scaleX` are `useTransform` values of `phase` and `blend` through `getRoamOffsetPx`. Mode `off` renders a plain wrapper with no transform. The stage size comes from one `ResizeObserver` (no timer). Tests pass the size through an optional `stageSize` prop because jsdom has no layout.
+
+Pause rules: the Roam_Layer recentres for hurt, transformation and defeat, for a running Intervention_Response_Effect (the accepted Deploy reaction starts at the cast beat, before the hurt), during the Emergence, and while the victory state applies. It holds (no recentre) during `attack`, because the attack plays at the current position and recentring every 9 seconds would make the creature jump. The layer wraps all creature layers, so a Transformation's leaving and entering layers share one pose and one facing. Roaming does not run while the victory message is shown (defeat), so the creature never overlaps the victory message. The HUD sits in a strip under the Stage and the controls sit outside it, so Roaming cannot reach them.
+
+Decorative Deploy-reaction suppression (flash budget): a hurt that interrupts a running Transformation follows a Transformation burst, which is already a flash-capable onset. That hurt shows no Scene_Smoke_Puff and no fog pulse, so rapid Deploys cannot stack a fourth onset inside one second (Property 48). The creature's hurt recoil is unchanged. The rule is the pure `isDecorativeReactionSuppressed(previous, next)` in `src/hooks/useDeployReaction.js`, and a suppressed hurt entry does not increment `reactionId`.
+
+DEV-only verification override: opening the app with `?devMotion=force` makes motion run even when the system asks for reduced motion, so the Living Scene can be checked in a browser that has that setting on. `?devMotion=system` clears it. It is gated by `import.meta.env.DEV` (`src/utils/devMotionOverride.js`, `src/components/DevMotionBadge.jsx`, `src/main.jsx`, `src/hooks/useReducedMotionPreference.js`), shows a DEV badge, and is absent from production builds (the string `devMotion` must not appear in `dist/`). It never applies in production.
+
+### Living city fog
+
+`computeFogBankStates(smogOpacity, tier)` (pure) returns the visible banks with their opacity and coverage:
+
+- `visibleCount = FOG_BANKS_BY_TIER[tier]`. The banks appear in a fixed order (ground, street, mid-high, far), so a higher tier only adds banks.
+- `smogNorm = clamp((smogOpacity - CITY_SMOG_OPACITY_RANGE.min) / (CITY_SMOG_OPACITY_RANGE.max - CITY_SMOG_OPACITY_RANGE.min), 0, 1)`.
+- `opacity = min(1, smogOpacity * bank.weight)` and `coverage = lerp(FOG_COVERAGE_MIN, 1, smogNorm)` (vertical scale about the bank's lower edge).
+
+The function takes only these two numbers, so AQI, pollutants and providers cannot reach it (Requirement 41.4). It is non-decreasing in `smogOpacity` for every bank and non-decreasing in `tier` for the visible count. At Good with no deploys `smogOpacity` is near its minimum, so the banks are thin wisps. At Hazardous at the start it is near its maximum with 4 banks, so the city is smoke-captured. A strong improvement lowers `smogOpacity`, so the fog thins.
+
+`CityFogBanks` draws each bank as an SVG `path` (a soft horizontal bank with an undulating top edge) filled by a `linearGradient` that fades at the left and right ends and at the top (`FOG_PEAK_ALPHA` at the core). It uses no SVG filter and no blur animation. The four banks are far (slow, rightward), mid-high (leftward), street (faster, rightward) and ground (fastest, leftward), so they drift with parallax: at least 2 directions and at least 3 distinct periods (Requirement 41.5). Each bank is two nested `motion.g`: the outer one carries opacity, coverage and the victory slide, the inner one carries the drift loop (`x` back and forth by `driftPx` with `repeat: Infinity`). Under reduced motion the inner drift is not rendered and the opacity and coverage use the fade of at most `REDUCED_MOTION_TRANSITION_MS`.
+
+Fog banks are layers, not particles: they are not counted in `TOTAL_PARTICLE_MAX`. Their count is bounded by `FOG_BANK_COUNT_MAX`, and all simultaneously mounted Living_Scene layers are bounded by `LIVING_SCENE_LAYER_MAX` (budget table).
+
+The root group keeps `data-testid="city-haze"` and gains `data-fog-bank-count`. No existing test asserts `city-haze` (checked by search), so no assertion is lost.
+
+### Deploy reaction
+
+On `reactionId` change (entry into `hurt`):
+
+- Creature side: `CreatureView` mounts one `SceneSmokePuff kind="deploy"` keyed by `reactionId` at `PUFF_ANCHOR`. It has `DEPLOY_PUFF_ELEMENT_COUNT` dark circles that rise and spread, with the opacity ramping up over 300 ms and down over 300 ms (`DEPLOY_PUFF_MS` total), scaled by a named map by Hurt_Tier (light 0.7, medium 1, heavy 1.3, as scale only, never as a count). The key replaces a running puff. It is removed at once when `animationState` becomes `transformation` or `defeat`.
+- City side: `CityFogBanks` has a pulse veil, a second `<g>` of `<use>` references to the visible bank shapes, with opacity 0 at rest. A `useAnimationControls` start on `reactionId` change animates the veil opacity `0 -> DEPLOY_FOG_PULSE_DELTA -> 0` over `DEPLOY_FOG_PULSE_MS`. The veil is separate from the declarative base opacity, so the two never fight. The swell is dark fog over a dark scene, never a brightening.
+- Both are keyed to the hurt entry, which already includes `DEPLOY_IMPACT_DELAY_MS`. No phase, no delay, no timer and no `attackTick` is added. Reduced motion renders neither (the static hurt state is the only reaction).
+- No reaction occurs for Toggle, slider, Withdraw, Reset, location change, reading change, an ignored Deploy, a Deploy with Hurt_Tier none, or a Deploy during the Battle_Over_State, because none of them enters `hurt`.
+
+### Transformation burst
+
+`TransformBurst` mounts while `animationState === 'transformation'` and `!reduceMotion`, at `PUFF_ANCHOR` inside the Roam_Layer. It has 1 ring (expanding from 0.4 to 1.6 of the base radius while fading from `BURST_MAX_OPACITY * 0.8` to 0) and `BURST_PUFF_COUNT` dark puffs. The puffs fade in to `BURST_MAX_OPACITY` by the `TRANSFORM_LEAVE_FRACTION` point (280 ms of 700 ms, which is at or above `BURST_COVER_OPACITY_MIN`), hold, and fade out by the end of the phase.
+
+- Out layer: dissolves (opacity 1 to 0) over the first `TRANSFORM_LEAVE_FRACTION` of the phase, behind the burst. The existing `transformOut` variant still plays.
+- In layer: starts at opacity 0, begins to emerge at the `TRANSFORM_LEAVE_FRACTION` point (Framer `delay`) and reaches opacity 1 and the resting position by the end of the phase, rising slightly (6 percent of the Art_Box height) out of the smoke. The existing `transformIn` variant and the "eyes open last" cue still play. This replaces the current fixed `initial` opacity 1 of the entering layer.
+- Alignment: the Roam_Layer already recentres from the start of the hurt that precedes every Transformation (`ROAM_RECENTRE_MS` 400 is not longer than the shortest hurt, 400). Even if a Transformation starts with no hurt before it, the burst and both layers sit inside the same Roam_Layer, so they stay aligned at any pose.
+- Multi-threshold jump: one `transformation` phase gives one burst. Interruption by a new `deployResolved` ends the phase, so the burst unmounts at once.
+- Reduced motion: no burst and no static puff (decision). The form changes with the existing fade of at most `REDUCED_MOTION_TRANSITION_MS`. The transformation duration is already the reduced-motion duration.
+- Smoke elements: 1 ring plus 5 puffs equals 6, counted against `CREATURE_SMOKE_MAX` (budget table).
+
+### Victory clearing
+
+Starts at defeat entry (`animationState === 'defeat'`). The existing defeat animation plays for 1000 ms. The victory message and the control lock were already shown and applied at the accepted defeating Deploy and are not touched.
+
+- Retreat: a `motion.div` around `CreatureMotionLayer` in the steady layer animates to `y` +`RETREAT_SINK_FRACTION` of the Art_Box height, `scale` `RETREAT_SCALE_END` and `opacity` 0 over `RETREAT_MS`, with a Framer `delay` of the defeat duration (1000 ms), origin at the ground line. A `SceneSmokePuff kind="retreat"` (`RETREAT_PUFF_COUNT` dark puffs) swells at `PUFF_ANCHOR` as the creature fades and then shrinks and fades. The rest-pose requirement of Tasks 8.4 and 8.11 holds: `data-animation-state="defeat"`, `data-rest-pose`, `data-form-number` and the creature test ids stay in the DOM for the whole defeat state. The art fades to opacity 0 but its nodes stay mounted, and `data-retreating="true"` is set. The text alternative and labels are unchanged.
+- Fog clear: `CityScene` receives `sceneVictory`. Each bank's outer group slides by `FOG_CLEAR_SLIDE_PX` in its drift direction and its opacity goes to 0 over `FOG_CLEAR_MS`. The banks stay cleared while the state is `defeat`. The composed `smogOpacity` is already low at Minimal, so the slide completes a state that the numbers have already reached.
+- City lights recover through the existing `lightLevel` (no new value).
+- `VictoryGlow`: a `div` with a vertical gradient from `glow-amber` at the bottom to `glow-gold` fading to transparent, covering `VICTORY_GLOW_HEIGHT_FRACTION` of the Stage height from the bottom. Opacity ramps 0 to `VICTORY_GLOW_PEAK_OPACITY` over `VICTORY_GLOW_RAMP_MS` and stays. No loop, no flash, no blend mode.
+- Reduced motion: static end state. The creature is at its dimmed rest pose (`RETREAT_REDUCED_OPACITY`), the banks are cleared, the glow is a steady tint at `VICTORY_GLOW_REDUCED_OPACITY`. All changes use fades of at most `REDUCED_MOTION_TRANSITION_MS`.
+- Reset or location change: the state leaves `defeat`. The glow fades out in `STATE_TRANSITION_MS`, the banks return to the composed values of the new start, and the new steady layer plays the Emergence.
+
+### Reduced-motion table
+
+| Effect | Normal motion | Reduced motion |
+|---|---|---|
+| Emergence | 1200 ms rise out of fog, eyes open last | Creature shown at once, fade of at most 100 ms, no fog group |
+| Roaming | Looping Roam_Pose | Off, creature centred |
+| Fog banks | Parallax drift, opacity and coverage follow smog | No drift, same opacity and coverage, fade of at most 100 ms |
+| Deploy puff and fog pulse | 600 ms puff, 700 ms pulse | None (static hurt state only) |
+| Transformation burst | Dark ring and puffs inside the 700 ms phase | None. Form changes with a fade of at most 100 ms |
+| Retreat | Sink, shrink, fade over 1200 ms | Dimmed rest pose at `RETREAT_REDUCED_OPACITY`, fade of at most 100 ms |
+| Fog clear | 1500 ms slide and fade | Cleared at once with a fade of at most 100 ms |
+| Victory glow | 2000 ms ramp to 0.18 | Steady tint at 0.12, fade of at most 100 ms |
+
+The single source is `useReducedMotionPreference` already read by `BattleArena`. A change during a session re-renders every effect with the new value without a reload (Requirement 36.8).
+
+### Flash-safety analysis
+
+- Dark smoke only for the puff, the burst and the retreat puff (`smoke-dark` and `smoke-mid`, relative luminance at most 0.1). No white, no bright element, no red full-screen flash. The fog pulse raises the opacity of dark grey fog by at most 0.12 over 700 ms.
+- Glows: `VictoryGlow` ramps over at least 2000 ms (requirement: at least 1500 ms) to a peak of 0.18 (requirement: at most 0.2), then holds. The Emergence fog and the late eyes use ramps of 300 ms or longer. Lightning keeps its existing rules (`LIGHTNING_MAX_OPACITY`, `LIGHTNING_GLOW_MS`, `LIGHTNING_MIN_INTERVAL_MS`) and stays suppressed while `battleBusy` (any non-idle state or a running response effect), which covers hurt, transformation and the whole defeat state, so lightning never overlaps the burst, the retreat or the glow.
+- Flash-capable onsets, counted conservatively: (a) the hurt pulse, together with its Scene_Smoke_Puff and fog pulse, because they start at the same instant, (b) each response effect (at least 1000 ms apart, `RESPONSE_EFFECT_MIN_GAP_MS`), (c) each lightning glow (suppressed in battle), (d) each Transformation_Burst. The Emergence, Roaming, fog drift, retreat, fog clear and glow ramp are not onsets: they have no step change and ramps of 300 ms or longer.
+- Worst case (light hurt of 400 ms, a Transformation, then a second Deploy at the earliest allowed time). Deploy A at 0: response effect at 0, hurt (with puff and pulse) at 450, burst at 850 (hurt ends). Deploy B at 1000, the earliest second response effect: response effect at 1000, hurt at 1450, burst at 1850. Onsets: 0, 450, 850, 1000, 1450, 1850. Every 1000 ms window holds at most 3 onsets: [0,1000) has 0, 450, 850; [450,1450) has 450, 850, 1000; [850,1850) has 850, 1000, 1450; [1000,2000) has 1000, 1450, 1850. A Deploy that plays no response effect and arrives 800 ms after the first dispatch (`DEPLOY_DISPATCH_MIN_GAP_MS`) interrupts the transformation, so its hurt replaces the burst and the count stays at 3. A longer hurt moves the burst later and lowers the density. A deterministic test replays these timelines with fake timers and asserts the bound (Property 48).
+- Defeat: the defeating Deploy has the response effect (0), the hurt (450) and the defeat (no flash onset, the defeat animation is not a flash). The retreat, fog clear and glow are slow and not onsets.
+
+### Budgets
+
+| Budget | Members | Limit |
+|---|---|---|
+| Creature smoke (`CREATURE_SMOKE_MAX` 12) | Aura smoke (renderer `smokeCount`), Scene_Smoke_Puff (3), Transformation_Burst (1 ring plus 5 puffs equals 6), retreat puff (4) | Aura plus transient at most 12. `CreatureView` passes `aura` with `smokeCount = clampAuraSmoke(aura.smokeCount, transientCount)` while a transient is mounted. Only one transient kind exists at a time (puff is removed on transformation or defeat, the burst is only in transformation, the retreat is only in defeat) |
+| Atmosphere particles | `ATMOSPHERE_PARTICLE_CAP_BY_TIER` up to 16 | Unchanged |
+| Response-effect particles | Up to 10 | Unchanged |
+| `TOTAL_PARTICLE_MAX` 40 | Creature smoke plus atmosphere plus response effect | Unchanged. The Living_Scene adds no member, so the sum stays at or below 40 |
+| Living_Scene layers (`LIVING_SCENE_LAYER_MAX` 8) | Up to 4 fog banks, the pulse veil (1), the Emergence fog group (1), the `VictoryGlow` (1) | At most 7 mounted at once, limit 8. Fog banks and the glow are not particles |
+
+### Interpretation notes (no existing criterion is edited)
+
+- Requirement 34.4 speaks of "animated particle elements". The Fog_Banks are animated shapes but are defined as layers (Requirement 41.7), with their own budget. The particle total is not changed.
+- The Battle sequence beat 5b says the creature "settles to its rest pose" at the end of the defeat phase. That stays true at 1000 ms. The retreat is an additional beat after it, in the terminal defeat state, and the rest-pose attributes remain in the DOM.
+- Requirement 33.10 says the Creature_Animation_Hook owns every timer for the creature. The Living_Scene starts no timer. Framer Motion transitions (delays, durations, loops) are not timers in component code. If a test or review finds a component calling `setTimeout` or `setInterval` for a Living_Scene effect, that is a defect.
+
+### Testing the Living Scene
+
+- Pure helpers carry the numbers. `getRoamPose`, `resolveRoamAmplitudes`, `getRoamOffsetPx`, `getRoamMode`, `computeFogBankStates` and `clampAuraSmoke` take plain numbers, so tests sweep a phase grid (0 to 1 in steps of 0.01 including the turn phases), the three desktop stage sizes (1392 by 448, 1232 by 448, 976 by 448 as `W` by `H`) plus a wide size, all five form profiles, all five tiers and a smog grid, and assert the bounds exactly. No jsdom layout is needed.
+- Component tests use fake timers and the real Framer Motion with the test-only `stageSize` prop. Framer's `onAnimationComplete` does not run reliably under fake timers in jsdom, so tests that need natural completion render with a small `vi.mock('framer-motion')` wrapper that calls `onAnimationComplete` after the mocked duration (the same module-mock style used by the reduced-motion tests). Cut-by-event tests need no mock: they change the `creature` prop to a non-idle state and assert `data-emerging` turns false and does not return when the state is idle again.
+- Reduced motion uses the existing `vi.mock('framer-motion')` with `useReducedMotion: () => true`.
+- Timing tests for the Deploy reaction use `useCreatureAnimation` with fake timers and the impact delay (450 ms) and assert that `reactionId` increments exactly at hurt entry and the dispatch times of the hook are identical with and without the Living_Scene mounted.
+- Flash-rate test (Property 48): a table of timelines (the worst case above plus the defeat case) produces onset times from the real constants and asserts at most 3 onsets in every sliding 1000 ms window.
+
+### Living Scene: impact and migration
+
+| Module | Change |
+|---|---|
+| `src/visuals/livingSceneConstants.js`, `src/visuals/livingScene.js` | New |
+| `src/visuals/creatureMotionProfiles.js` | Extended: `roam` per form. Tests extended (caps, period range, glide-cap equality) |
+| `src/visuals/constants.js`, `creatureStateMachine.js`, `composeVisualState.js`, `src/simulation/*`, `src/providers/*`, `src/ai/*`, `src/hooks/useCreatureAnimation.js`, `useResponseEffect.js`, `useDeployment.js` | Unchanged |
+| `src/hooks/useDeployReaction.js` | New |
+| `src/features/arena/CreatureRoamLayer.jsx`, `CreatureEmergenceFog.jsx`, `SceneSmokePuff.jsx`, `TransformBurst.jsx`, `CityFogBanks.jsx`, `VictoryGlow.jsx` | New |
+| `src/features/arena/CreatureView.jsx` | Extended: `sceneEpoch` prop, layer key suffix, `emergedKey`, Roam_Layer wrapper, retreat wrapper, burst, puff, aura smoke clamp. Existing test ids (`creature-view`, `creature-layer`, `creature-renderer-N`, `creature-labels`, `creature-text-alternative`) and data attributes are kept |
+| `src/features/arena/CreatureMotionLayer.jsx`, `creatureMotionVariants.js` | Extended: `emerging` attribute, emergence and retreat target builders |
+| `src/features/arena/CityScene.jsx` | Changed: the two flat haze rectangles become `CityFogBanks`, new `reactionId` and `sceneVictory` props, `VictoryGlow`. `AtmosphereParticles`, lightning and response effects unchanged |
+| `src/features/arena/BattleArena.jsx` | Extended: calls `useDeployReaction`, derives `sceneVictory`, passes `sceneEpoch`, `reactionId` and `sceneVictory` down |
+| `src/App.jsx` | Extended: owns `sceneEpoch` and increments it in the Reset and location-change handlers (the same handlers that call `rebase`) |
+| `src/index.css` | Extended: the late-eyes rule for `data-emerging` (variables from constants) |
+| `src/features/arena/creatureTheme.js` | Extended: smoke, fog and glow colour tokens |
+| `CityScene.test.jsx` | Updated: add fog bank assertions (count by tier, opacity follows smog, no drift under reduced motion). No existing assertion refers to `city-haze` |
+| `BattleArena.test.jsx`, `App.creatureView*.test.jsx`, `accessibilityPass.test.jsx` | Reviewed: the new wrapper adds one element between the Art_Box and the layers, so tests that select `creature-layer` or `creature-renderer-N` by test id keep passing. The decorative sweep and the live-region count are extended |
+| `creatureMotionProfiles.test.js`, `constants` tests, `importBoundaries.test.js` | Extended: roam config, new constants invariants, new `src/visuals/` modules and the rule that the new hooks and components import no provider, simulation or AI module |
+| `docs/art-provenance.md` | One line: Living_Scene effects are hand-authored SVG and CSS, no generated asset |
+
 ## Components and Interfaces: AI layer
 
 ### Flow
@@ -1991,6 +2297,70 @@ For any two different forms in `CREATURE_FORMS`, the `silhouetteId`, `faceType`,
 
 **Validates: Requirements 29.1, 29.9, 35.1**
 
+### Living Scene: additional correctness properties
+
+These extend the set above for the Living Scene upgrade (Requirements 39 to 45). Same verification approach: table-driven examples and deterministic sweeps, no fast-check. Each test title carries the tag `Feature: frank-battle-arena, Property N: <text>`.
+
+### Property 40: Roam pose is deterministic, periodic and within its caps
+
+For any roam configuration within the caps (`periodMs` from 18000 to 30000, `xFraction` at most 0.12, `yFraction` at most 0.03) and any loop phase from 0 to 1, `getRoamPose` returns the same value for the same inputs, returns the centre pose (`xUnit` 0, `yUnit` 0, `scaleX` 1) at phase 0 and phase 1, keeps `xUnit` and `yUnit` within -1 to 1, keeps `scaleX` within -1 to 1, changes the sign of `scaleX` only inside a window of `ROAM_TURN_MS` after a phase listed in `ROAM_TURN_PHASES`, and every form profile in `creatureMotionProfiles.js` satisfies the caps without a form-name conditional in the roam code.
+
+**Validates: Requirements 40.1, 40.3, 40.4, 40.7, 45.8**
+
+### Property 41: Roam clamp keeps the art inside the stage and clear of the label stack
+
+For any stage width of at least `ROAM_MIN_STAGE_WIDTH_PX`, any stage height, any form profile and any loop phase, the offsets from `getRoamOffsetPx` keep the Art_Box core (the central `ROAM_CORE_FRACTION` of its width), after adding the idle margin, at least `ROAM_STAGE_MARGIN_PX` from the right edge of the Stage, at least `ROAM_LABEL_RESERVE_PX` from the left edge of the Stage, and keep the ground line (0.95 of the Art_Box) at or above the bottom of the Stage; and for any stage width below `ROAM_MIN_STAGE_WIDTH_PX`, `getRoamMode` returns `off`.
+
+**Validates: Requirements 40.5, 40.6, 40.1**
+
+### Property 42: Roam mode is a total, state-driven predicate that never touches the state machine
+
+For any combination of animation state (dormant, idle, attack, hurt, transformation, defeat), running response effect, emerging flag, victory flag, reduced-motion flag, form presence and stage width, `getRoamMode` returns exactly one of `off`, `hold`, `centre` or `run`; it returns `run` only for idle with no response effect, no emergence, no victory and motion allowed, `hold` only for attack, `centre` for hurt, transformation, defeat, victory, emergence and a running response effect, and `off` for reduced motion; and for any event sequence, the state sequence of `creatureReducer` and the timer schedule of `useCreatureAnimation` are identical whether or not the Roam_Layer is mounted.
+
+**Validates: Requirements 40.1, 40.8, 40.9, 40.11, 40.12, 40.13, 45.10**
+
+### Property 43: Emergence is mount-derived and a cut never replays
+
+For any sequence of `creature` prop changes after a steady layer mounts, `emerging` is true only while the steady layer key differs from `emergedKey`, the state is idle and motion is allowed; once the state leaves idle or the animation completes, `emerging` stays false for the same layer key even when the state returns to idle; a Transformation that completes keeps the layer key and plays no Emergence; and a change of `sceneEpoch`, a dormant to form change or a form id change mounts a new key that plays the Emergence again.
+
+**Validates: Requirements 39.1, 39.2, 39.5, 39.6, 39.7, 39.8**
+
+### Property 44: Fog banks follow smog and tier only
+
+For any smog opacity within `CITY_SMOG_OPACITY_RANGE` and any City_Atmosphere_Tier from 0 to 4, `computeFogBankStates` returns between 2 and `FOG_BANK_COUNT_MAX` banks, every opacity at most 1, a bank opacity that is non-decreasing in the smog opacity, a coverage that is non-decreasing in the smog opacity, a visible count that is non-decreasing in the tier, the same output for the same two numbers, and no other input (the function has exactly two parameters); and the bank configuration has at least 2 drift directions, at least 3 distinct periods, drift distances at most `FOG_DRIFT_PX_MAX` and periods at least `FOG_PERIOD_MIN_S`.
+
+**Validates: Requirements 41.1, 41.2, 41.3, 41.4, 41.5, 41.9**
+
+### Property 45: Transient smoke and layers stay within their budgets
+
+For any aura smoke count from 0 to `CREATURE_SMOKE_MAX` and any transient kind (Scene_Smoke_Puff, Transformation_Burst, retreat puff), `clampAuraSmoke` returns a count such that the clamped aura smoke plus the transient elements is at most `CREATURE_SMOKE_MAX`; the sum of `CREATURE_SMOKE_MAX`, the largest atmosphere cap and `RESPONSE_EFFECT_PARTICLE_MAX` stays at most `TOTAL_PARTICLE_MAX`; and for any combination of mounted Living_Scene layers the count is at most `LIVING_SCENE_LAYER_MAX`.
+
+**Validates: Requirements 41.7, 43.10, 45.7**
+
+### Property 46: Deploy reaction fires only on a hurt entry
+
+For any sequence of creature states produced by `creatureReducer` from any event sequence (including Toggle and slider changes, Withdraw, Reset, rebase, ignored Deploys and Deploys with Hurt_Tier none, which dispatch nothing or queue no hurt), `useDeployReaction` increments `reactionId` exactly once per entry into `hurt` (including an interrupting hurt that changes the phase token), never for any other state change, and never starts an `attackTick`.
+
+**Validates: Requirements 42.1, 42.2, 42.3, 42.4, 42.5, 42.7**
+
+### Property 47: Victory timing, glow and reduced-motion values are within their bounds
+
+For the Living_Scene constants, the Victory_Glow ramp is at least 1500 ms and its peak opacity and reduced-motion opacity are at most 0.2; the retreat starts after `PHASE_DURATIONS_MS.defeat` and lasts `RETREAT_MS`; `FOG_CLEAR_MS` is positive; the burst cover opacity is at least `BURST_COVER_OPACITY_MIN` by the `TRANSFORM_LEAVE_FRACTION` point and never above `BURST_MAX_OPACITY`; and for any effect under reduced motion every transition duration is at most `REDUCED_MOTION_TRANSITION_MS` and no looping animation is rendered.
+
+**Validates: Requirements 39.8, 40.11, 41.6, 42.8, 43.2, 43.3, 43.9, 44.1, 44.5, 44.7, 45.3, 45.5**
+
+### Property 48: Combined flash budget
+
+For any Deploy sequence built from the worst-case timing (response effects at least `RESPONSE_EFFECT_MIN_GAP_MS` apart, dispatches at least `DEPLOY_DISPATCH_MIN_GAP_MS` apart, the shortest hurt phase, a Transformation after the hurt, and lightning suppressed while the battle is busy), the number of flash-capable onsets (hurt with its puff and fog pulse, response effects, lightning glows, Transformation bursts) in any window of 1000 milliseconds is at most 3.
+
+**Validates: Requirements 36.9, 45.5, 45.6**
+
+### Property 49: The Living_Scene is decorative and silent
+
+For any render of a new Living_Scene component in any animation state, with and without reduced motion, the root element has `aria-hidden="true"` and the pointer-events-none class, contains no text node, no focusable or interactive element and no `aria-live`, `role="status"` or `role="alert"`; and the number of live regions in the whole Arena stays equal to its value before the Living_Scene.
+
+**Validates: Requirements 39.10, 41.8, 44.9, 45.1, 45.2**
+
 ## Error Handling
 
 ### User-visible states
@@ -2014,6 +2384,19 @@ Req 24.1 (exactly one status) and req 24.12 (demo after failures): `demoFallback
 ### Battle_Over_State (Arena redesign)
 
 Lock-out (accepted by the user): the lock starts the moment a defeating Deploy is accepted, before the creature reaches `defeat` (see `battleOver` in "How the beats map to the state machine and hook"). From then on the entire intervention control area is non-editable: every `Deploy_Control`, every `Withdraw_Control`, every Toggle and every Intensity_Slider exposes `aria-disabled="true"`, stays focusable, and ignores activation and value changes (the battle is complete, so staging has no purpose), and any further Deploy activation is ignored (Requirements 30.9 and 31.6) until the Reset_Control is activated or the Selected_Location changes. When the creature state machine reaches `defeat`, `App.jsx` keeps those controls disabled and shows "The fictional battle is over" near the Arsenal. The Reset_Control stays enabled and is the only way out besides a location change. No new `AirQualityState` or proxy error code is introduced; this is purely a creature/arena UI state.
+
+### Living Scene failure handling
+
+The Living_Scene has no network and no user input, so its failures are layout and timing cases. Every case degrades to the plain, correct scene and never to a wrong number or label.
+
+| Case | Handling |
+|---|---|
+| Stage size unknown (no `ResizeObserver`, or a zero size) | `getRoamMode` returns `off`, the creature stays centred, every other effect is unaffected |
+| Stage narrower than `ROAM_MIN_STAGE_WIDTH_PX` | Roaming `off` (desktop-only scope). Other effects render and are not verified below 1024 pixels |
+| Event during the Emergence, a Transformation or a Deploy reaction | The effect is cut at once with no queue. The state machine and hook timing are never changed |
+| Unknown form id or missing profile roam config | `getRoamMode` returns `off` for that form, the creature renders without Roaming |
+| Reduced-motion preference changes mid-effect | The effect re-renders in its reduced-motion form without a reload. Transient smoke unmounts |
+| Smog opacity out of range | `computeFogBankStates` clamps the normalised value to 0 to 1 and the opacity to at most 1 |
 
 ### AI errors
 
@@ -2060,6 +2443,11 @@ Run once: `npx vitest --run`.
 | 28-34 (creature progression, state machine, atmosphere tiers) | Every threshold boundary and its neighbours for `getTargetFormNumber` (`creatureProgression.test.js`, thresholds and minimum passed as arguments); full event-sequence table for `creatureReducer` (every phase x every event, interruption, token mismatch, defeat terminal, rebase); grid of initial threat levels crossed against the tier boundaries; particle-count grid at `e` steps of 0.1 per tier |
 | 37 (Deploy/Withdraw reducer) | Reducer examples: select-but-no-deploy, deploy, redeploy with changed intensity, redeploy with same intensity (no-op), withdraw, reset; RTL example that a Toggle/slider change alone causes no Results_Dashboard change |
 | 38 (battle announcements) | Table of one example per event kind, asserting the required words are present and the banned phrases are absent (reuses the Requirement 10.10 pattern list) |
+| 40-42 (roam pose, clamp, mode) | Phase grid 0 to 1 in steps of 0.01 including the turn phases, the three desktop stage widths plus a wide one, all five form profiles, and the full animation-state by flag table for `getRoamMode` |
+| 43, 46 (emergence, deploy reaction) | `CreatureView` and `useDeployReaction` examples over creature-prop sequences (cut by hurt, no replay, new epoch replays, Transformation does not replay); hurt-entry counting over the reducer event table of Properties 32 and 33 |
+| 44, 45 (fog banks, budgets) | Grid of smog opacity in steps of 0.05 across `CITY_SMOG_OPACITY_RANGE` crossed with tiers 0 to 4; aura smoke 0 to 12 crossed with each transient kind |
+| 47, 48 (victory bounds, flash budget) | Constant invariants; timeline table (worst case and defeat case) with a sliding 1000 ms window over real constants |
+| 49 (decorative, silent) | RTL sweep over each new component in every animation state with and without reduced motion; live-region count before and after |
 
 ### Priority order
 
@@ -2087,6 +2475,9 @@ The test priorities follow D4: simulation invariants, AQI interpretation, provid
 | 18 | Ability theme and flavour copy | Examples: contrast ratios of token pairs, distinct state frames, flavour-tag copy lint | `src/features/arsenal/abilityTheme.test.js`, `src/data/abilityFlavour.test.js` |
 | 19 | Battle sequence timing and rapid Deploy | Examples with fake timers on `useCreatureAnimation`: impact delay, merge of pending deploys, minimum dispatch gap, cancel on Reset, worst-case length (1950 ms, 2250 ms with Defeat) at or below `BATTLE_SEQUENCE_MAX_MS`, no `attackTick` caused by a Deploy | `src/hooks/useCreatureAnimation.test.js` |
 | 20 | Layout, landmarks and provenance retention | RTL examples: landmark names and DOM order, header provenance line equals panel view-model, Illustrative disclaimer and Air Quality Panel always rendered | `src/features/arena/ArenaLayout.test.jsx` |
+| 21 | Living Scene pure functions and constants | Properties 40, 41, 42 (mode part), 44, 45, 47 (constants part): roam pose, clamp, mode, fog banks, smoke clamp, constants invariants, roam config in the profiles | `src/visuals/livingScene.test.js`, `src/visuals/livingSceneConstants.test.js`, `src/visuals/creatureMotionProfiles.test.js` |
+| 22 | Living Scene components with fake timers | Properties 43, 46, 47 (reduced-motion part), 49: emergence and cut, roam modes, fog banks and drift, deploy puff and pulse, burst, retreat, clear and glow, decorative sweep, no live region | `src/features/arena/*.test.jsx`, `src/hooks/useDeployReaction.test.js` |
+| 23 | Living Scene flash budget and unchanged timing | Property 48 timeline test, and the existing `useCreatureAnimation` timing tests unchanged and passing | `src/features/arena/livingSceneFlash.test.js`, `src/hooks/useCreatureAnimation.test.js` |
 
 The import-boundary test uses a plain file scan (Node `fs` plus a regex on `import ... from`) rather than an ESLint plugin, since no ESLint config is mandated.
 

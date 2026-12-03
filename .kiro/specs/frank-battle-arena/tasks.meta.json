@@ -529,6 +529,182 @@
         "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
         "timestamp": 1796229505532
       }
+    ],
+    "3.8 Checkpoint M3": [
+      {
+        "executionId": "7b953193-209a-45af-8cd6-4bbc839dd2ed",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796231025324
+      },
+      {
+        "executionId": "7b953193-209a-45af-8cd6-4bbc839dd2ed",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796231682794
+      }
+    ],
+    "3. M3 Real data and first deploy (Sat 28 to Sun 29 Nov)": [
+      {
+        "executionId": "7b953193-209a-45af-8cd6-4bbc839dd2ed",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796231682915
+      }
+    ],
+    "4.1 Implement AI core, mocks and validator with tests": [
+      {
+        "executionId": "0076face-dcda-4894-b406-1581fb48ea9c",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796231854862
+      }
+    ],
+    "9.1 Add the Living_Scene constants, roam configs and pure functions, with tests": [
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796233565552
+      },
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796234813318
+      }
+    ],
+    "9.2 Implement the creature emergence (variant, fog rise and late eyes), with tests": [
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796234854607
+      },
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796236180714
+      }
+    ],
+    "9.3 Implement the Roam_Layer (`CreatureRoamLayer`), pause rules and bounds, with tests": [
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796236200551
+      },
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796236620163
+      }
+    ],
+    "9.4 Replace the flat haze with `CityFogBanks` (layered, drifting, smog-driven), and update the CityScene tests": [
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796236620412
+      },
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796236889069
+      }
+    ],
+    "9.5 Implement the Deploy reaction (smoke puff and city fog pulse), hook-driven, with tests": [
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796236889237
+      },
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796237267821
+      }
+    ],
+    "9.6 Implement the TransformBurst and the out and in alignment, with tests": [
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796237268011
+      },
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796237596517
+      }
+    ],
+    "9.7 Implement the victory retreat, fog clear and VictoryGlow, with tests": [
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796237596729
+      },
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796238036193
+      }
+    ],
+    "9.8 Safety pass, determinism and desktop review (reduced motion, flash rate, decorative sweep, no live region, desktop sizes), full suite and build": [
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796238036355
+      },
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796262136794
+      },
+      {
+        "executionId": "7c160d32-a24c-4c71-a0e2-975ed2bc69b9",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796262491410
+      },
+      {
+        "executionId": "7c160d32-a24c-4c71-a0e2-975ed2bc69b9",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796263953004
+      },
+      {
+        "executionId": "917056d7-0adc-4014-a8ef-a9b0b48f7de9",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796306797198
+      },
+      {
+        "executionId": "917056d7-0adc-4014-a8ef-a9b0b48f7de9",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796307819482
+      },
+      {
+        "executionId": "fab71c9c-332e-4862-979d-dab82410c794",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796308474666
+      },
+      {
+        "executionId": "fab71c9c-332e-4862-979d-dab82410c794",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796310043315
+      }
+    ],
+    "9.9 Checkpoint: Living scene complete": [
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796262136969
+      },
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796262308538
+      },
+      {
+        "executionId": "149bc448-2253-4434-ae08-a8389db1f410",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796310171861
+      }
+    ],
+    "9. M2B Living scene upgrade (cinematic creature and city) (placed before group 4; done after checkpoint 8.22 and before 4.1)": [
+      {
+        "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796262308627
+      }
     ]
   }
 }

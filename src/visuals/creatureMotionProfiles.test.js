@@ -9,6 +9,7 @@ import {
 } from './creatureMotionProfiles.js'
 import { CREATURE_FORMS } from '../data/creatureForms.js'
 import * as C from './constants.js'
+import * as L from './livingSceneConstants.js'
 
 describe('creature motion profiles', () => {
   const ids = CREATURE_FORMS.map((f) => f.id)
@@ -52,6 +53,19 @@ describe('creature motion profiles', () => {
     for (const p of [wisp, haze, leviathan]) {
       expect(p.idleLoop.scaleMax - 1).toBeLessThanOrEqual(MOTION_SCALE_DELTA_CAP)
       expect(1 - p.idleLoop.scaleMin).toBeLessThanOrEqual(MOTION_SCALE_DELTA_CAP)
+    }
+  })
+
+  it('has a roam entry per form within the Living_Scene caps', () => {
+    for (const id of ids) {
+      const { roam } = CREATURE_MOTION_PROFILES[id]
+      expect(roam, id).toBeTruthy()
+      expect(roam.periodMs).toBeGreaterThanOrEqual(L.ROAM_PERIOD_MIN_MS)
+      expect(roam.periodMs).toBeLessThanOrEqual(L.ROAM_PERIOD_MAX_MS)
+      expect(roam.xFraction).toBeGreaterThan(0)
+      expect(roam.xFraction).toBeLessThanOrEqual(L.ROAM_X_FRACTION_MAX)
+      expect(roam.yFraction).toBeGreaterThan(0)
+      expect(roam.yFraction).toBeLessThanOrEqual(L.ROAM_Y_FRACTION_MAX)
     }
   })
 

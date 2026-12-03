@@ -11,13 +11,14 @@ Schedule (today is Fri 27 Nov 2026):
 | M1 First playable Arena | Fri 27 Nov | Frank placeholder and six controls work in the browser, driven by the real simulation engine |
 | M2 Battle on demo data | Fri 27 to Sat 28 Nov | Visual state, dashboard, chart, reset, Demo Data labelling, essential tests |
 | M2A Arena redesign: creature system | After M2 and 3.1 to 3.6, before 3.7 (dates set by the user) | Five-form creature, explicit Deploy and Withdraw, battle state machine, city atmosphere tiers, response effects, themed tray, new layout. Task group 8, checkpoint 8.22 |
+| M2B Living scene upgrade (cinematic creature and city) | After M2A (checkpoint 8.22), before the AI layer (4.1) | Creature emergence, slow roaming, layered drifting fog banks, Deploy smoke puff and fog pulse, Transformation smoke burst, victory clearing with warm glow. Desktop and web only, SVG plus Framer Motion plus CSS, no video. Task group 9, checkpoint 9.9 |
 | M3 Real data and first deploy | Sat 28 to Sun 29 Nov | Provider chain, location search, provenance, seven states, first Vercel deploy. Playable and polished MVP by Sun evening |
 | M4 AI layer (mocks first) | Mon 30 Nov (buffer day) | Explicit-action explanations and missions |
 | M5 Art and basics polish | Mon 30 Nov to Tue 1 Dec | Art generation freeze Mon 30 Nov. Art integration and feature freeze end of Tue 1 Dec. Placeholders first, no redesign after the freeze |
 | M6 Release | Tue 1 to Thu 3 Dec | Hooks, security checklist, README, deploy. Demo recording Wed 2 Dec. Submission Thu 3 Dec. Fri 4 Dec is an emergency buffer only |
 | M7 Optional polish | Only if time remains | Extra tests and polish |
 
-Dependencies: M2 needs M1. M3 needs M2. M2A needs M2 and the completed tasks 3.1 to 3.6; the remaining M3 tasks (3.7 first deploy and 3.8) need M2A (checkpoint 8.22). M4 needs M3. M5 needs M3 (art can be generated in parallel by the user). WAQI is conditional: the spike (task 3.1) decides whether it is used publicly. If it is not cleared, the chain is Open-Meteo Modelled then Demo. No fast-check. No WebGL, Canvas or Three.js. No computed AQI, no extra AQI standards.
+Dependencies: M2 needs M1. M3 needs M2. M2A needs M2 and the completed tasks 3.1 to 3.6; the remaining M3 tasks (3.7 first deploy and 3.8) need M2A (checkpoint 8.22). M2B needs M2A (checkpoint 8.22) and is placed in the file before group 4: task 4.1 is blocked until checkpoint 9.9 (tasks 3.7 and 3.8 are already done and stay unchanged). M4 needs M3 and M2B. M5 needs M3 (art can be generated in parallel by the user). WAQI is conditional: the spike (task 3.1) decides whether it is used publicly. If it is not cleared, the chain is Open-Meteo Modelled then Demo. No fast-check. No WebGL, Canvas or Three.js. No computed AQI, no extra AQI standards.
 
 ## Tasks
 
@@ -176,7 +177,7 @@ Dependencies: M2 needs M1. M3 needs M2. M2A needs M2 and the completed tasks 3.1
     - Run the full test suite (`npm run test -- --run`) and `npm run build`. The Deploy battle is playable end to end on demo and real readings: five forms, downward-only transformation, Defeat lock-out, per-intervention response effects, atmosphere tiers, the themed tray and the new layout; essential redesign tests pass and the existing Simulation_Engine tests are unchanged. Task 3.7 starts only after this checkpoint. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 29.1 to 38.7_
 
-- [ ] 3. M3 Real data and first deploy (Sat 28 to Sun 29 Nov)
+- [x] 3. M3 Real data and first deploy (Sat 28 to Sun 29 Nov)
   - [x] 3.1 Run the WAQI spike (hard limit 3 hours)
     - Throwaway `scripts/providerSpike.js`; record in `docs/provider-spike.md`: design checks 1 to 9, live WAQI terms (attribution, no cache or archive, no paid use, for-profit versus non-profit rules) and public-demo suitability. No email to WAQI
     - Outcome: cleared, or not cleared (chain becomes Open-Meteo Modelled then Demo). Needs a WAQI token in `.env.local` from the user
@@ -205,8 +206,69 @@ Dependencies: M2 needs M1. M3 needs M2. M2A needs M2 and the completed tasks 3.1
     - The user deploys to Vercel and sets env vars server-side
     - Deferred behind the Arena redesign: starts only after checkpoint 8.22
     - _Requirements: 26.1 to 26.5, 26.10_
-  - [ ] 3.8 Checkpoint M3
+  - [x] 3.8 Checkpoint M3
     - A real, Modelled or Demo reading drives the Arena with full provenance. Fixture, proxy and banner tests pass, secret scan is clean, first deploy done by Sun 29 Nov. Ensure all tests pass, ask the user if questions arise.
+
+- [x] 9. M2B Living scene upgrade (cinematic creature and city) (placed before group 4; done after checkpoint 8.22 and before 4.1)
+  - Implements Requirements 39 to 45. Design source: "Living Scene (cinematic creature and city)" (data flow, component and file plan, constants, z-order, timing table, emergence, roaming, fog, Deploy reaction, burst, victory clearing, reduced-motion table, flash-safety analysis, budgets, impact and migration) and Properties 40 to 49.
+  - Scope rules for every sub-task: desktop and web only (verify at Stage sizes of 1440 by 900, 1280 by 800 and 1024 by 768, no mobile implementation or test); no prerecorded video or WebM; SVG plus Framer Motion plus CSS only; no randomness and no clock reads in render or pure functions; every new visual is decorative (`aria-hidden`, pointer-events none, no text, not focusable); no new live region; no AI; reduced motion respected per effect; no component starts a `setTimeout` or `setInterval` for a Living_Scene effect (Framer transitions and the existing hook timers only); timing tests use Vitest fake timers; tuning values are named constants.
+  - Must stay unchanged: the simulation engine and math, the provider architecture, `DEPLOY_IMPACT_DELAY_MS` 450, the hurt, transformation and defeat durations, `BATTLE_SEQUENCE_MAX_MS`, the Deploy rules, `src/visuals/creatureStateMachine.js` semantics, the defeat lock and the immediate victory message, the data separation, the renderer registry, the HUD and the ability tray. Existing tests stay unchanged except for the deliberate updates listed in each sub-task.
+  - [x] 9.1 Add the Living_Scene constants, roam configs and pure functions, with tests
+    - `src/visuals/livingSceneConstants.js` (every constant of the design table: `EMERGENCE_*`, `ROAM_*`, `FOG_*`, `DEPLOY_PUFF_*`, `DEPLOY_FOG_PULSE_*`, `BURST_*`, `RETREAT_*`, `VICTORY_GLOW_*`, `LIVING_SCENE_LAYER_MAX`, `PUFF_ANCHOR`; imports only `./constants.js`). Measure the label stack width in the current `CreatureView` and set `ROAM_LABEL_RESERVE_PX` from it
+    - `src/visuals/creatureMotionProfiles.js`: add a `roam` entry per form (`periodMs`, `xFraction`, `yFraction`, per the design table), with no form-name conditional anywhere
+    - `src/visuals/livingScene.js` (pure, imports only `src/visuals/`): `getRoamMode`, `getRoamPose`, `resolveRoamAmplitudes`, `getRoamOffsetPx`, `computeFogBankStates(smogOpacity, tier)`, `clampAuraSmoke`. No `Math.random`, no `Date`
+    - Tests (`livingScene.test.js`, `livingSceneConstants.test.js`, extend `creatureMotionProfiles.test.js`): pose determinism, periodicity (centre at phase 0 and 1), turn windows only after the listed phases, amplitudes within caps for all five profiles; roam bounds over a phase grid of 0.01 for stage widths 1392, 1232, 976 and a wide size (core at least `ROAM_LABEL_RESERVE_PX` from the left and `ROAM_STAGE_MARGIN_PX` from the right after the idle margin, ground line inside the Stage), `off` below `ROAM_MIN_STAGE_WIDTH_PX`; the full `getRoamMode` table (state by flag); fog bank states over a smog by tier grid (monotone, bounded, at least 2 banks, at most `FOG_BANK_COUNT_MAX`, exactly two parameters); `clampAuraSmoke` sums; constants invariants (emergence 1000 to 1400, eyes fraction at least 0.7, glow ramp at least 1500 and peak at most 0.2, roam periods 18000 to 30000, `ROAM_Y_FRACTION_MAX` at most the ground margin, `ROAM_RECENTRE_MS` at most 400, the idle margin equals `MOTION_GLIDE_FRACTION_CAP`, at least 2 drift directions and 3 periods, layers and smoke sums within budgets). Properties 40, 41, 42 (mode part), 44, 45, 47 (constants part)
+    - Design: "Component and file plan", "Constants", "Creature roaming" (pure functions and clamp math), "Living city fog", "Budgets"
+    - _Requirements: 39.1, 40.1, 40.3 to 40.7, 41.1, 41.2, 41.5, 41.7, 43.10, 44.5, 45.5, 45.7, 45.8_
+  - [x] 9.2 Implement the creature emergence (variant, fog rise and late eyes), with tests
+    - `CreatureView.jsx`: `sceneEpoch` prop and steady layer key `${form.id}:${sceneEpoch}` (steady layers only), `emergedKey` state, `emerging` derivation, `onAnimationComplete` and the cut effect; `creatureMotionVariants.js`: `buildEmergenceTarget` (keyframes through `animate`, not `initial`); `CreatureEmergenceFog.jsx` (3 soft gradient ellipses at the ground line, `aria-hidden`); `CreatureMotionLayer.jsx` `emerging` prop (`data-emerging`, CSS variables from constants); `src/index.css` late-eyes rule reusing `creature-face-late`; `BattleArena.jsx` passes `sceneEpoch`; `App.jsx` owns `sceneEpoch` and increments it in the Reset and location-change handlers that already call `rebase`
+    - No state machine change, no new animation state, no timer, no change to the hurt, transformation or defeat timing. Reduced motion: no fog, no rise, fade of at most `REDUCED_MOTION_TRANSITION_MS`
+    - Tests (RTL, fake timers where a duration applies, `framer-motion` mock that completes animations): emergence on dormant to form, first reading after load, Reset and location change (`sceneEpoch`), a retry that changes the form id; none after a Transformation completes, none on a same-key rerender, none on a reduced-motion change; cut by a hurt state with no replay when the state returns to idle; face part cue present until the late-eyes delay (`data-emerging`, variables from constants); text alternative and labels present from mount; reduced motion renders no fog group; the creature reducer state sequence and the hook timer schedule are identical with and without the emergence. Property 43
+    - Design: "Creature emergence", "Data flow", impact rows for `CreatureView.jsx`, `CreatureMotionLayer.jsx`, `App.jsx`, `index.css`
+    - _Requirements: 39.1 to 39.10, 45.1, 45.3, 45.4, 45.10_
+  - [x] 9.3 Implement the Roam_Layer (`CreatureRoamLayer`), pause rules and bounds, with tests
+    - `src/features/arena/CreatureRoamLayer.jsx` wrapping all creature layers inside the Art_Box: `phase` and `blend` motion values driven by Framer `animate()` (no timers), `x`, `y` and `scaleX` from `getRoamOffsetPx`, one `ResizeObserver` for the Stage size and an optional `stageSize` prop for tests, modes `run`, `hold` (attack: freeze phase, keep pose, no recentre), `centre` (hurt, transformation, defeat, victory, emergence, running response effect: recentre in `ROAM_RECENTRE_MS`) and `off` (reduced motion, dormant, no form, narrow or unknown Stage); resume from the frozen phase with `blend` rising from 0. `CreatureView` passes `emerging`, `defeated` (victory) and `responseEffectActive` (`BattleArena` passes `responseEffect !== null`). The leaving and entering Transformation layers share this wrapper. `data-roam-mode` attribute for tests
+    - No timers, no state machine event, no change to the attack interval or phase
+    - Tests (RTL with `stageSize` and a controllable `framer-motion` mock): mode per state and flag, attributes `data-roam-mode`; recentre to the centre pose for hurt, transformation, defeat, response effect and emergence; hold during attack without recentre and resume from the held phase; resume from centre after hurt; off under reduced motion and below the minimum width; roam offsets for each form at the three desktop widths stay inside the clamp; the leaving and entering layers of a Transformation render inside the same Roam_Layer element; the victory message never overlaps (mode `centre` while the victory message shows); `useCreatureAnimation` timer schedule and attack interval unchanged. Properties 40, 41, 42
+    - Design: "Creature roaming", "Stage layers (updated z-order)", impact row for `CreatureView.jsx`
+    - _Requirements: 40.1 to 40.13, 45.1, 45.3, 45.10, 45.11_
+  - [x] 9.4 Replace the flat haze with `CityFogBanks` (layered, drifting, smog-driven), and update the CityScene tests
+    - `src/features/arena/CityFogBanks.jsx`: 2 to 4 SVG banks with soft gradient fills (no filter blur animation) from `computeFogBankStates(city.smogOpacity, city.cityAtmosphereTier)`; nested groups (outer opacity, coverage and clear slide, inner drift loop with parallax directions and periods from `FOG_BANKS`); pulse veil of `<use>` references with opacity 0 at rest, driven by `useAnimationControls` on `reactionId` (the hook-up for 9.5, inert until 9.5 passes the id); `sceneVictory` prop clears the banks (slide and fade over `FOG_CLEAR_MS`); reduced motion renders no drift and uses fades of at most `REDUCED_MOTION_TRANSITION_MS`. Root group keeps `data-testid="city-haze"` and adds `data-fog-bank-count`. `CityScene.jsx` replaces the two flat haze rectangles, keeps the smog, tier, lighting, atmosphere particles, lightning and response effects unchanged, and accepts `reactionId` and `sceneVictory` props (default 0 and false)
+    - Fog banks are layers and are not counted in `TOTAL_PARTICLE_MAX`. No AQI, pollutant or provider input
+    - Tests (update `CityScene.test.jsx`): bank count by tier within 2 to `FOG_BANK_COUNT_MAX`; opacity and coverage follow `smogOpacity` (heavy at a high threat, thin after a high improvement) with the same tier; no input other than smog and tier changes the fog; no drift elements under reduced motion and the same opacity; `aria-hidden`, pointer-events none; existing city tests (tier layers, particles, lightning, windows, skyline) still pass unchanged; no existing assertion refers to `city-haze`. Properties 44, 49 (fog part)
+    - Design: "Living city fog", impact row for `CityScene.jsx`
+    - _Requirements: 41.1 to 41.9, 45.1, 45.3, 45.9_
+  - [x] 9.5 Implement the Deploy reaction (smoke puff and city fog pulse), hook-driven, with tests
+    - `src/hooks/useDeployReaction.js` (render-time derived `reactionId` incremented on each entry into `hurt`, including an interrupting hurt with a new phase token; reset to 0 when dormant; exports `isHurtEntry`; no timer). `BattleArena.jsx` calls it and passes `reactionId` to `CreatureView` and `CityScene`
+    - `src/features/arena/SceneSmokePuff.jsx` (kind `deploy`: `DEPLOY_PUFF_ELEMENT_COUNT` dark elements at `PUFF_ANCHOR`, 300 ms ramp in and out, scale by Hurt_Tier, keyed by `reactionId`, removed at once when the state becomes transformation or defeat). The pulse veil in `CityFogBanks` (from 9.4) swells by `DEPLOY_FOG_PULSE_DELTA` over `DEPLOY_FOG_PULSE_MS`. `CreatureView` passes the aura to the renderer with `smokeCount` from `clampAuraSmoke`. Reduced motion renders neither
+    - No new phase, event, delay or timer, no `attackTick`. Timing equals the existing hurt entry (which already carries the 450 ms impact delay)
+    - Tests (fake timers with `useCreatureAnimation`): `reactionId` increments exactly at hurt entry after the impact delay and not before; none for Toggle, slider, Withdraw, Reset, location change, reading change, an ignored Deploy, a Deploy with Hurt_Tier none and a Deploy in the Battle_Over_State; an interrupting hurt replaces the running puff (one puff at a time); the puff is removed on transformation and defeat; the veil swells and returns (control calls recorded); puff elements at most 3 and aura smoke plus puff at most `CREATURE_SMOKE_MAX`; no `attackTick` after a Deploy; reduced motion renders no puff and no pulse; the hook dispatch times are identical with and without the Deploy reaction mounted; existing `useCreatureAnimation.test.js` unchanged and passing. Properties 45, 46
+    - Design: "Deploy reaction", "Data flow" (`useDeployReaction`), "Budgets"
+    - _Requirements: 42.1 to 42.8, 43.10, 45.2, 45.7, 45.10_
+  - [x] 9.6 Implement the TransformBurst and the out and in alignment, with tests
+    - `src/features/arena/TransformBurst.jsx` (1 ring and `BURST_PUFF_COUNT` dark puffs at `PUFF_ANCHOR` inside the Roam_Layer, cover opacity at least `BURST_COVER_OPACITY_MIN` by the `TRANSFORM_LEAVE_FRACTION` point, peak at most `BURST_MAX_OPACITY`, ends with the phase). `CreatureView.jsx`: the leaving layer dissolves into the smoke during the first `TRANSFORM_LEAVE_FRACTION` of the phase, the entering layer starts at opacity 0 and emerges from the smoke at that point (Framer `delay`) and reaches full opacity by the phase end (replaces the fixed initial opacity 1 of the entering layer, keeps `transformOut`, `transformIn` and the eyes-last cue). One burst per `transformation` phase, removed at once on interruption. Reduced motion: no burst and no static puff, fade of at most `REDUCED_MOTION_TRANSITION_MS`. Burst elements counted in `clampAuraSmoke`
+    - No change to the transformation duration, `TRANSFORM_LEAVE_FRACTION` or the worst-case sequence length
+    - Tests: burst mounts on transformation and unmounts at phase end (fake timers) and on interruption; one burst for a multi-threshold jump; ring and puff counts, dark colour tokens only, opacity caps; leaving and entering layers and the burst share one Roam_Layer element; layers still render only during the phase (existing creature view tests unchanged); reduced motion renders no burst; aura smoke plus burst at most `CREATURE_SMOKE_MAX`; the existing creature reducer and hook tests unchanged. Properties 45, 47 (burst part)
+    - Design: "Transformation burst", "Transformation choreography between forms" (existing), "Flash-safety analysis"
+    - _Requirements: 43.1 to 43.10, 45.5, 45.7, 45.10_
+  - [x] 9.7 Implement the victory retreat, fog clear and VictoryGlow, with tests
+    - `CreatureView.jsx`: retreat wrapper around `CreatureMotionLayer` in the steady layer (sink by `RETREAT_SINK_FRACTION`, scale to `RETREAT_SCALE_END`, opacity to 0 over `RETREAT_MS` with a Framer `delay` of `PHASE_DURATIONS_MS.defeat`), `SceneSmokePuff kind="retreat"` (`RETREAT_PUFF_COUNT` elements), `data-retreating`; the rest-pose data attributes, `data-animation-state="defeat"`, `data-form-number` and the creature test ids stay in the DOM. `CityScene.jsx` passes `sceneVictory` (derived in `BattleArena` from `creature.animationState === 'defeat'`) to `CityFogBanks` (clear slide and fade over `FOG_CLEAR_MS`) and renders `src/features/arena/VictoryGlow.jsx` (warm amber to gold bottom-to-top gradient, ramp `VICTORY_GLOW_RAMP_MS`, peak `VICTORY_GLOW_PEAK_OPACITY`, steady, no loop, no flash). Lights keep following `lightLevel`. The victory message and the Battle_Over lock are untouched
+    - Reduced motion: static end state (dimmed rest pose at `RETREAT_REDUCED_OPACITY`, cleared banks, steady tint at `VICTORY_GLOW_REDUCED_OPACITY`, fades of at most `REDUCED_MOTION_TRANSITION_MS`). Reset and location change remove the glow in `STATE_TRANSITION_MS`, restore the banks and replay the emergence
+    - Tests (fake timers, `framer-motion` mock): retreat starts after the defeat duration and lasts `RETREAT_MS` (animation props asserted); rest-pose attributes and test ids present through and after the retreat; retreat puff at most 4 elements within the smoke budget; fog banks cleared in defeat and restored after Reset; glow ramp at least 1500, peak at most 0.2, no loop; glow absent before defeat and removed after Reset; victory message and the control lock still immediate at the accepted defeating Deploy (existing tests unchanged); reduced motion static end state values; decorative attributes. Properties 47, 49
+    - Design: "Victory clearing", "Reduced-motion table", impact rows for `CreatureView.jsx`, `CityScene.jsx`
+    - _Requirements: 44.1 to 44.9, 45.1, 45.3, 45.5, 45.7_
+  - [x] 9.8 Safety pass, determinism and desktop review (reduced motion, flash rate, decorative sweep, no live region, desktop sizes), full suite and build
+    - Reduced-motion sweep over every effect and all five forms (no loop class, no drift, no roam, no puff, no burst, no glow ramp, durations at most `REDUCED_MOTION_TRANSITION_MS`, form and state still change) and a `matchMedia` change test without reload
+    - Flash-rate test `livingSceneFlash.test.js`: timelines from the real constants (worst case with a light hurt, a Transformation and a second Deploy at the earliest allowed times, and the defeat case); at most 3 flash-capable onsets in every sliding 1000 ms window; lightning stays suppressed while battle-busy. Property 48
+    - Decorative sweep: every new component in every animation state has `aria-hidden="true"`, pointer-events none, no text, no focusable element, no `aria-live`, `role="status"` or `role="alert"`; the live region count of the whole Arena is unchanged; keyboard focus order and focus position unchanged by any effect. Property 49
+    - Determinism and boundaries: a file scan that `livingScene.js`, `livingSceneConstants.js` and the new components contain no `Math.random`, `Date.now`, `performance.now`, `setTimeout` or `setInterval`; extend `importBoundaries.test.js` (the new `src/visuals/` modules import only `src/visuals/`, the new components and hook import no provider, simulation or AI module, `src/hooks/useDeployReaction.js` imports no provider or simulation module); a test that no Living_Scene module reads `measuredAqi`, `modelledAqi`, `demoAqi`, a category or a pollutant field
+    - Desktop viewport tests at the Stage sizes 1440 by 900, 1280 by 800 and 1024 by 768 (computed widths 1392, 1232 and 976 and height 448 passed through `stageSize`): roam amplitudes match the design table, no overlap with the label stack reserve. Manual checklist (not a coding task): a desktop browser review at those three sizes with the full battle (emergence, roam, Deploy hit, Transformation, victory) and a reduced-motion run. No mobile test
+    - Run the full suite (`npm run test -- --run`) and `npm run build`; the existing Simulation_Engine, state machine, hook timing, Deploy and boundary tests are unchanged and passing
+    - Design: "Reduced-motion table", "Flash-safety analysis", "Testing the Living Scene", "Living Scene failure handling". Properties 40 to 49
+    - _Requirements: 36.7 to 36.9, 39.8, 40.11, 41.6, 42.8, 43.9, 44.7, 45.1 to 45.13_
+  - [-] 9.9 Checkpoint: Living scene complete
+    - Run the full test suite (`npm run test -- --run`) and `npm run build`. The emergence, roaming, fog banks, Deploy reaction, Transformation burst and victory clearing work together on demo and real readings at the three desktop sizes; reduced motion shows the static equivalents; no new live region; existing tests are unchanged apart from the deliberate updates in 9.2 to 9.7. Task 4.1 starts only after this checkpoint. Ensure all tests pass, ask the user if questions arise.
+    - _Requirements: 39.1 to 45.13_
 
 - [ ] 4. M4 AI layer, mocks first (Mon 30 Nov)
   - [ ] 4.1 Implement AI core, mocks and validator with tests
@@ -267,6 +329,7 @@ Dependencies: M2 needs M1. M3 needs M2. M2A needs M2 and the completed tasks 3.1
 - Tasks marked with `*` are optional and can be skipped without delaying the playable product. Essential tests are required sub-tasks inside their milestone.
 - Cut lines if time runs short, in order: live Gemini, raster art, motion polish, chart polish, geolocation button, WAQI (ship Open-Meteo Modelled then Demo), extra tests, advanced accessibility.
 - Group 8 (Arena redesign) is inserted before 3.7 without renumbering other tasks. It must pass checkpoint 8.22 before the first deploy. Tasks 8.20 and 8.21 are optional. Raster creature art (5.1) stays behind the art freeze and the SVG prototype renderers ship if it is not accepted.
+- Group 9 (Living scene upgrade) is placed in the file before group 4, after checkpoint 8.22, without renumbering other tasks. It is desktop and web only, uses no video, and keeps the simulation, providers, battle timing, Deploy rules and state machine unchanged. Task 4.1 starts only after checkpoint 9.9. The statuses of all existing tasks are unchanged.
 - Task 3.1 needs a WAQI token from the user. WAQI data is never cached and no email is sent to WAQI.
 - Manual steps outside coding: generating art (freeze Mon 30 Nov), Vercel deploys and env vars, demo recording on Wed 2 Dec, checking hackathon repository and licence rules, submission on Thu 3 Dec. Fri 4 Dec is an emergency buffer only.
 
@@ -301,16 +364,24 @@ Dependencies: M2 needs M1. M3 needs M2. M2A needs M2 and the completed tasks 3.1
     { "id": 23, "tasks": ["8.22"] },
     { "id": 24, "tasks": ["3.7"] },
     { "id": 25, "tasks": ["3.8"] },
-    { "id": 26, "tasks": ["4.1"] },
-    { "id": 27, "tasks": ["4.2"] },
-    { "id": 28, "tasks": ["4.3"] },
-    { "id": 29, "tasks": ["4.4"] },
-    { "id": 30, "tasks": ["5.1"] },
-    { "id": 31, "tasks": ["5.2"] },
-    { "id": 32, "tasks": ["5.3"] },
-    { "id": 33, "tasks": ["6.1", "6.2", "6.3"] },
-    { "id": 34, "tasks": ["6.4"] },
-    { "id": 35, "tasks": ["7.1", "7.2", "7.3", "7.4"] }
+    { "id": 26, "tasks": ["9.1"] },
+    { "id": 27, "tasks": ["9.2", "9.4"] },
+    { "id": 28, "tasks": ["9.3"] },
+    { "id": 29, "tasks": ["9.5"] },
+    { "id": 30, "tasks": ["9.6"] },
+    { "id": 31, "tasks": ["9.7"] },
+    { "id": 32, "tasks": ["9.8"] },
+    { "id": 33, "tasks": ["9.9"] },
+    { "id": 34, "tasks": ["4.1"] },
+    { "id": 35, "tasks": ["4.2"] },
+    { "id": 36, "tasks": ["4.3"] },
+    { "id": 37, "tasks": ["4.4"] },
+    { "id": 38, "tasks": ["5.1"] },
+    { "id": 39, "tasks": ["5.2"] },
+    { "id": 40, "tasks": ["5.3"] },
+    { "id": 41, "tasks": ["6.1", "6.2", "6.3"] },
+    { "id": 42, "tasks": ["6.4"] },
+    { "id": 43, "tasks": ["7.1", "7.2", "7.3", "7.4"] }
   ]
 }
 ```

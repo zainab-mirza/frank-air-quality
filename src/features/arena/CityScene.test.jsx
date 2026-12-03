@@ -13,6 +13,14 @@ import {
   RESPONSE_EFFECT_PARTICLE_MAX,
   TOTAL_PARTICLE_MAX,
 } from '../../visuals/constants.js'
+import CityFogBanks from './CityFogBanks.jsx'
+import { computeFogBankStates } from '../../visuals/livingScene.js'
+import {
+  FOG_BANKS,
+  FOG_BANKS_BY_TIER,
+  FOG_BANK_COUNT_MAX,
+  LIVING_SCENE_LAYER_MAX,
+} from '../../visuals/livingSceneConstants.js'
 import { getLightningStartTimes } from '../../visuals/lightningSchedule.js'
 
 // Initial threat chosen inside each tier band (thresholds 20, 45, 65, 85).
@@ -133,5 +141,84 @@ describe('CityScene persistent intervention elements', () => {
     rerender(<CityScene city={cityFor(75, 0, [])} transitionSec={0} animateLoops />)
     await waitFor(() => expect(screen.queryByTestId('intervention-element-greenSpaces')).toBeNull())
     expect(screen.getByTestId('city-scene')).toHaveAttribute('data-atmosphere-tier', '3')
+  })
+})
+
+describe('CityScene living fog banks (Properties 44, 49)', () => {
+  const fogOf = () => screen.getByTestId('city-haze')
+  const opacities = () =>
+    screen.getAllByTestId(/^fog-bank-(ground|street|midHigh|far)$/).map((el) => Number(el.dataset.opacity))
+
+  it('renders 2 to FOG_BANK_COUNT_MAX banks following the tier table', () => {
+    THREAT_BY_TIER.forEach((threat, tier) => {
+      cleanup()
+      renderCity(cityFor(threat))
+      const n = Number(fogOf().dataset.fogBankCount)
+      expect(n).toBe(FOG_BANKS_BY_TIER[tier])
+      expect(n).toBeGreaterThanOrEqual(2)
+      expect(n).toBeLessThanOrEqual(FOG_BANK_COUNT_MAX)
+      expect(screen.getAllByTestId(/^fog-bank-(ground|street|midHigh|far)$/)).toHaveLength(n)
+    })
+  })
+
+  it('is heavy at a high threat and thinner after a high improvement, with the same tier', () => {
+    renderCity(cityFor(75, 0))
+    const heavy = opacities()
+    const heavyCoverage = Number(screen.getByTestId('fog-bank-ground').dataset.coverage)
+    cleanup()
+    const improved = cityFor(75, 60)
+    renderCity(improved)
+    expect(improved.cityAtmosphereTier).toBe(3)
+    const thin = opacities()
+    expect(thin).toHaveLength(heavy.length)
+    thin.forEach((o, i) => expect(o).toBeLessThanOrEqual(heavy[i]))
+    expect(thin.some((o, i) => o < heavy[i])).toBe(true)
+    expect(Number(screen.getByTestId('fog-bank-ground').dataset.coverage)).toBeLessThan(heavyCoverage)
+  })
+
+  it('takes only smog and tier (function signature)', () => {
+    expect(CityFogBanks.length).toBeLessThanOrEqual(1) // one props object
+    expect(computeFogBankStates.length).toBe(2)
+  })
+
+  it('parallax: at least 2 directions and 3 distinct periods when all banks show', () => {
+    renderCity(cityFor(95))
+    const periods = screen.getAllByTestId(/^fog-bank-drift-/).map((el) => el.dataset.periodS)
+    expect(periods).toHaveLength(FOG_BANK_COUNT_MAX)
+    expect(new Set(periods).size).toBeGreaterThanOrEqual(3)
+    expect(new Set(FOG_BANKS.map((b) => b.direction)).size).toBeGreaterThanOrEqual(2)
+  })
+
+  it('renders no drift or pulse veil under reduced motion, with the same opacity', () => {
+    renderCity(cityFor(95), true)
+    const moving = opacities()
+    cleanup()
+    renderCity(cityFor(95), false)
+    expect(screen.queryAllByTestId(/^fog-bank-drift-/)).toHaveLength(0)
+    expect(screen.queryByTestId('fog-pulse-veil')).toBeNull()
+    expect(opacities()).toEqual(moving)
+  })
+
+  it('is decorative, with a pulse veil of use references at rest and no text', () => {
+    renderCity(cityFor(95))
+    const fog = fogOf()
+    expect(fog).toHaveAttribute('aria-hidden', 'true')
+    expect(fog).toHaveAttribute('pointer-events', 'none')
+    expect(fog.textContent).toBe('')
+    expect(fog.querySelector('[tabindex]')).toBeNull()
+    expect(fog.querySelector('filter, feGaussianBlur')).toBeNull()
+    const veil = screen.getByTestId('fog-pulse-veil')
+    expect(veil.querySelectorAll('use')).toHaveLength(Number(fog.dataset.fogBankCount))
+    expect(veil.style.opacity).toBe('0')
+  })
+
+  it('clears the banks on sceneVictory and keeps the layer budget', () => {
+    const city = cityFor(95)
+    const { rerender } = renderCity(city)
+    expect(fogOf()).toHaveAttribute('data-fog-cleared', 'false')
+    rerender(<CityScene city={city} transitionSec={0} animateLoops sceneVictory />)
+    expect(fogOf()).toHaveAttribute('data-fog-cleared', 'true')
+    expect(FOG_BANK_COUNT_MAX + 3).toBeLessThanOrEqual(LIVING_SCENE_LAYER_MAX)
+    expect(Number(fogOf().dataset.fogBankCount) + 3).toBeLessThanOrEqual(LIVING_SCENE_LAYER_MAX)
   })
 })

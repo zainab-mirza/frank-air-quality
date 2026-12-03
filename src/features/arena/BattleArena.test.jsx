@@ -84,3 +84,24 @@ describe('BattleArena visuals', () => {
     expect(Number(screen.getByTestId('city-scene').dataset.smogOpacity)).toBeLessThan(hotSmog)
   })
 })
+
+describe('BattleArena victory clearing (9.7)', () => {
+  const creatureIn = (animationState) => ({
+    animationState,
+    formNumber: 2,
+    pendingFormNumber: null,
+    hurtTier: 'medium',
+    phaseToken: 1,
+    displayFormNumber: 2,
+  })
+
+  it('passes sceneVictory to the city only while the creature is in defeat', () => {
+    const idle = renderArena({ creature: creatureIn('idle') })
+    expect(screen.getByTestId('city-haze').dataset.fogCleared).toBe('false')
+    expect(screen.queryByTestId('victory-glow')).toBeNull()
+    idle.unmount()
+    renderArena({ creature: creatureIn('defeat') })
+    expect(screen.getByTestId('city-haze').dataset.fogCleared).toBe('true')
+    expect(screen.getByTestId('victory-glow')).toBeInTheDocument()
+  })
+})

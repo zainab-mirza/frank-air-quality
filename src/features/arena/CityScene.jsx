@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { INTERVENTION_ELEMENTS } from './interventionElements/index.js'
 import CityTierLayers from './CityTierLayers.jsx'
+import CityFogBanks from './CityFogBanks.jsx'
 import LightningGlow from './LightningGlow.jsx'
+import VictoryGlow from './VictoryGlow.jsx'
 import ResponseEffectLayer from './interventionResponseEffects/ResponseEffectLayer.jsx'
 import { PARTICLE_STYLES, getTierConfig } from './cityTierConfig.js'
 import {
@@ -13,8 +15,6 @@ import {
 
 const VIEW_WIDTH = 800
 const VIEW_HEIGHT = 300
-const HAZE_DRIFT_PX = 40
-const HAZE_DRIFT_SECONDS = 14
 
 // Deterministic skyline: fixed building rectangles (no randomness).
 const BUILDINGS = Array.from({ length: 14 }, (_, i) => ({
@@ -76,18 +76,12 @@ function AtmosphereParticles({ tier, count, animateLoops }) {
  * @param {{city:object, transitionSec:number, animateLoops:boolean, responseEffect?:{id:string, token:number}|null}} props
  * responseEffect is the one running Intervention_Response_Effect, owned by useResponseEffect.
  */
-export default function CityScene({ city, transitionSec, animateLoops, responseEffect = null, lightningSuppressed = false }) {
+export default function CityScene({ city, transitionSec, animateLoops, responseEffect = null, lightningSuppressed = false, reactionId = 0, sceneVictory = false }) {
   const { r, g, b } = city.skyTint
   const transition = { duration: transitionSec, ease: 'easeInOut' }
   const tier = getTierConfig(city.cityAtmosphereTier).tier
   const particleCount = getRenderedParticleCount(tier, city.atmosphereParticleCount)
   const litWindows = Math.round(WINDOWS.length * city.lightLevel)
-  const hazeAnimate = animateLoops
-    ? { opacity: city.smogOpacity, x: [0, HAZE_DRIFT_PX, 0] }
-    : { opacity: city.smogOpacity, x: 0 }
-  const hazeTransition = animateLoops
-    ? { opacity: transition, x: { duration: HAZE_DRIFT_SECONDS, repeat: Infinity, ease: 'easeInOut' } }
-    : transition
 
   return (
     <div
@@ -141,14 +135,19 @@ export default function CityScene({ city, transitionSec, animateLoops, responseE
             )
           })}
         </AnimatePresence>
-        <motion.g data-testid="city-haze" initial={false} animate={hazeAnimate} transition={hazeTransition}>
-          <rect x={-HAZE_DRIFT_PX} y="60" width={VIEW_WIDTH + 2 * HAZE_DRIFT_PX} height="120" fill="#a8a29e" fillOpacity="0.6" />
-          <rect x={-HAZE_DRIFT_PX} y="170" width={VIEW_WIDTH + 2 * HAZE_DRIFT_PX} height="130" fill="#78716c" fillOpacity="0.6" />
-        </motion.g>
+        <CityFogBanks
+          smogOpacity={city.smogOpacity}
+          tier={tier}
+          transitionSec={transitionSec}
+          animateLoops={animateLoops}
+          reactionId={reactionId}
+          sceneVictory={sceneVictory}
+        />
         <AtmosphereParticles tier={tier} count={particleCount} animateLoops={animateLoops} />
         <ResponseEffectLayer effect={responseEffect} animateLoops={animateLoops} />
       </svg>
       <LightningGlow tier={tier} animateLoops={animateLoops} suppressed={lightningSuppressed} />
+      <VictoryGlow active={sceneVictory} reduceMotion={!animateLoops} />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(2,6,23,0.85)_100%)]" />
     </div>
   )

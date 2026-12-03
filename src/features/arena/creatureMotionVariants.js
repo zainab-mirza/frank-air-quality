@@ -7,6 +7,8 @@ import { getPhaseDurationMs } from '../../hooks/useCreatureAnimation.js'
 import { getMotionProfile, MOTION_BOB_PX_CAP, MOTION_GLIDE_FRACTION_CAP, MOTION_SHAKE_PX_CAP } from '../../visuals/creatureMotionProfiles.js'
 import { FRANK_IDLE_AMPLITUDE_PX_RANGE, REDUCED_MOTION_TRANSITION_MS, TRANSFORM_LEAVE_FRACTION } from '../../visuals/constants.js'
 
+import { EMERGENCE_MS, EMERGENCE_RISE_FRACTION } from '../../visuals/livingSceneConstants.js'
+
 export const MOTION_STAGE_REFERENCE_WIDTH_PX = 600 // converts a "fraction of stage width" into pixels
 export const MOTION_LIFT_REFERENCE_PX = 100 // converts a "lift fraction" into pixels
 export const HURT_MIN_RAMP_MS = 300 // Requirement 36.9: one pulse with a ramp of at least 300 ms
@@ -243,6 +245,26 @@ export function buildCreatureVariants({ profile, formId, reduceMotion = false, h
     transformIn: tweenVariant({}, sec(inMs), 'easeOut', sec(inDelayMs)),
     defeat: tweenVariant(defeat, defeatSec, 'easeOut'),
   }
+}
+
+// ---- emergence (layer wrapper target) ---------------------------------------------------------------
+
+/**
+ * Target and transition for the steady layer wrapper. While emerging, keyframes (rise from below the ground
+ * line, opacity 0 to 1) run through `animate`, so AnimatePresence initial={false} cannot skip them. When
+ * emerging ends by a cut the settled values are applied with a zero-duration transition (no queue). Reduced
+ * motion never emerges: no rise, only the fade, which is at most REDUCED_MOTION_TRANSITION_MS.
+ * @param {{emerging?:boolean, cut?:boolean, reduceMotion?:boolean, fadeSec:number}} input
+ */
+export function buildEmergenceTarget({ emerging = false, cut = false, reduceMotion = false, fadeSec }) {
+  if (emerging && !reduceMotion) {
+    return {
+      animate: { opacity: [0, 1], y: [`${EMERGENCE_RISE_FRACTION * 100}%`, '0%'] },
+      transition: { duration: sec(EMERGENCE_MS), ease: 'easeOut' },
+    }
+  }
+  const fade = reduceMotion ? Math.min(fadeSec, sec(REDUCED_MOTION_TRANSITION_MS)) : fadeSec
+  return { animate: { opacity: 1, y: '0%' }, transition: { duration: cut && !reduceMotion ? 0 : fade } }
 }
 
 const STEADY_VARIANT_BY_STATE = {

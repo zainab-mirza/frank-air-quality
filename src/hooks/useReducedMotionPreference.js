@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
+import { getDevMotionForce } from '../utils/devMotionOverride.js'
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
@@ -24,5 +25,7 @@ export function useReducedMotionPreference() {
     return () => query.removeListener?.(onChange)
   }, [])
 
+  // DEV-only verification override (?devMotion=force). Constant false in production builds.
+  if (import.meta.env.DEV && getDevMotionForce()) return false
   return live ?? initial
 }

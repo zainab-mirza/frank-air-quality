@@ -25,6 +25,7 @@ export const CREATURE_MOTION_PROFILES = {
     transformIn: { style: 'kindle-in', startScale: 0.15 },
     defeat: { style: 'snuff', riseSmoke: true },
     restPose: { style: 'dark-lantern-outline', scale: REST_POSE_SCALE },
+    roam: { periodMs: 22000, xFraction: 0.18, yFraction: 0.03 },
   },
   haze: {
     idleLoop: { style: 'creep-drift', scaleMin: 0.96, scaleMax: 1.04, periodMs: 5000, eyeWanderRadiusPx: 4 },
@@ -33,6 +34,7 @@ export const CREATURE_MOTION_PROFILES = {
     transformIn: { style: 'condense', fringeFirst: true },
     defeat: { style: 'evaporate', leaveGroundFog: true },
     restPose: { style: 'thin-ground-fog', scale: REST_POSE_SCALE },
+    roam: { periodMs: 28000, xFraction: 0.18, yFraction: 0.015 },
   },
   wraith: {
     idleLoop: { style: 'glide-sway', glideFraction: 0.06, swayDeg: 4, periodMs: 6000 },
@@ -41,6 +43,7 @@ export const CREATURE_MOTION_PROFILES = {
     transformIn: { style: 'gather-cloak', eyesLast: true },
     defeat: { style: 'unravel', fromHem: true },
     restPose: { style: 'torn-cloak-scrap', scale: REST_POSE_SCALE },
+    roam: { periodMs: 20000, xFraction: 0.14, yFraction: 0.02 },
   },
   banshee: {
     idleLoop: { style: 'tremble-rush', shakePx: BANSHEE_JITTER_PX, jitterHz: 2.5, rushEveryMs: 4000, rushFraction: 0.04 },
@@ -49,6 +52,7 @@ export const CREATURE_MOTION_PROFILES = {
     transformIn: { style: 'wail-in', hairFromSide: true },
     defeat: { style: 'shatter-wail', ringCount: 1, shardCount: 8 },
     restPose: { style: 'ring-outline', scale: REST_POSE_SCALE },
+    roam: { periodMs: 18000, xFraction: 0.16, yFraction: 0.03 },
   },
   // No transformIn: no stronger form exists. Entered only at start or on Reset.
   leviathan: {
@@ -57,6 +61,7 @@ export const CREATURE_MOTION_PROFILES = {
     transformOut: { style: 'crack-open', hornsCrack: true, compressFactor: 0.85 },
     defeat: { style: 'collapse', stacksTopple: true },
     restPose: { style: 'rubble-heap', scale: REST_POSE_SCALE },
+    roam: { periodMs: 30000, xFraction: 0.09, yFraction: 0.01 },
   },
 }
 
