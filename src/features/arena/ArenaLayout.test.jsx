@@ -176,7 +176,9 @@ describe('App composition through ArenaLayout', () => {
     expect(screen.queryByTestId('frank-power-label')).toBeNull()
     expect(screen.getByTestId('power-meter')).toBeInTheDocument()
     expect(screen.getByTestId('creature-text-alternative')).toHaveTextContent(/Simulated power/)
-    expect(screen.getByTestId('ai-slot')).toBeEmptyDOMElement() // no AI panel is built yet
+    // The AI panel (task 4.3) now fills the AI slot, inside the named landmark.
+    expect(within(screen.getByTestId('ai-slot')).getByRole('region', { name: 'AI explanations' })).toBeInTheDocument()
+    expect(within(screen.getByTestId('ai-slot')).getByTestId('ai-panel')).toBeInTheDocument()
   })
 
   it('puts the Demo Banner before the stage and the header chip shows Demo Data', async () => {

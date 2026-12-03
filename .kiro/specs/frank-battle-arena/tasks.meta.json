@@ -554,6 +554,16 @@
         "executionId": "0076face-dcda-4894-b406-1581fb48ea9c",
         "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
         "timestamp": 1796231854862
+      },
+      {
+        "executionId": "b82cf866-f440-467e-8166-55ea2125dfef",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796311951738
+      },
+      {
+        "executionId": "b82cf866-f440-467e-8166-55ea2125dfef",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796312421561
       }
     ],
     "9.1 Add the Living_Scene constants, roam configs and pure functions, with tests": [
@@ -697,6 +707,11 @@
         "executionId": "149bc448-2253-4434-ae08-a8389db1f410",
         "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
         "timestamp": 1796310171861
+      },
+      {
+        "executionId": "149bc448-2253-4434-ae08-a8389db1f410",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796311863775
       }
     ],
     "9. M2B Living scene upgrade (cinematic creature and city) (placed before group 4; done after checkpoint 8.22 and before 4.1)": [
@@ -704,6 +719,54 @@
         "executionId": "477c9ab8-3c60-42a4-9cd8-65676372802d",
         "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
         "timestamp": 1796262308627
+      }
+    ],
+    "4.2 Implement `/api/ai` and the Gemini adapter": [
+      {
+        "executionId": "842a503a-fb43-4f9f-a21d-8c58bc310ef3",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796312494301
+      },
+      {
+        "executionId": "842a503a-fb43-4f9f-a21d-8c58bc310ef3",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796313017454
+      }
+    ],
+    "4.3 Build the AI panel and request policy": [
+      {
+        "executionId": "f9ceeca3-ca47-4fce-bf69-224435a836a4",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796313095459
+      },
+      {
+        "executionId": "f9ceeca3-ca47-4fce-bf69-224435a836a4",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796314178279
+      }
+    ],
+    "4.4 Checkpoint M4": [
+      {
+        "executionId": "c3897d28-c0ca-4884-89f4-5433ac80eb32",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796314332339
+      },
+      {
+        "executionId": "c3897d28-c0ca-4884-89f4-5433ac80eb32",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796314784521
+      },
+      {
+        "executionId": "e5d0d919-778f-4c9d-9acd-d056f1bcd48d",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796314902562
+      }
+    ],
+    "4. M4 AI layer, mocks first (Mon 30 Nov)": [
+      {
+        "executionId": "c3897d28-c0ca-4884-89f4-5433ac80eb32",
+        "chatSessionId": "sess_75e3a13f-53b5-44e8-b73c-24b8c4943201",
+        "timestamp": 1796314784737
       }
     ]
   }

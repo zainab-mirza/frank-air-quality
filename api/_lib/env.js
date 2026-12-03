@@ -5,9 +5,22 @@ export function readEnv(source = {}) {
     const value = source[name]
     return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
   }
+  const positiveInt = (name) => {
+    const raw = get(name)
+    return raw !== undefined && /^\d{1,9}$/.test(raw) && Number(raw) > 0 ? Number(raw) : undefined
+  }
+  const aiEnabled = get('AI_ENABLED') === 'true'
+  const llmApiKey = get('GEMINI_API_KEY')
+  const llmModel = get('LLM_MODEL')
   return {
     waqiToken: get('WAQI_TOKEN'),
     allowedOrigin: get('ALLOWED_ORIGIN'),
-    aiEnabled: get('AI_ENABLED') === 'true',
+    aiEnabled,
+    llmApiKey,
+    llmModel,
+    // True only when the kill switch is on and both the key and the model name are set.
+    aiConfigured: aiEnabled && Boolean(llmApiKey) && Boolean(llmModel),
+    aiTimeoutMs: positiveInt('AI_TIMEOUT_MS'),
+    aiDailyCap: positiveInt('AI_DAILY_CAP'),
   }
 }

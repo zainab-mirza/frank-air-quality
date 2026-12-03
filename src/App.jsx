@@ -15,6 +15,8 @@ import AbilityTray from './features/arsenal/AbilityTray.jsx'
 import { INTERVENTIONS } from './data/interventions.js'
 import { ILLUSTRATIVE_DISCLAIMER } from './data/disclaimers.js'
 import { useAirQuality } from './hooks/useAirQuality.js'
+import AiPanel from './features/ai-panel/AiPanel.jsx'
+import { useExplanations } from './hooks/useExplanations.js'
 import { useArena } from './hooks/useArena.js'
 import { buildSimulationInput, useDeployment } from './hooks/useDeployment.js'
 import { useCreatureAnimation } from './hooks/useCreatureAnimation.js'
@@ -43,7 +45,7 @@ function isDeployAccepted(deployed, id, staged, battleOver) {
  * @param {{airQualityOptions?:{resolve?:Function, deps?:object}, searchLocations?:Function,
  *          geolocation?:object, storage?:object}} props all optional, injectable for tests
  */
-export default function App({ airQualityOptions, searchLocations, geolocation, storage } = {}) {
+export default function App({ airQualityOptions, searchLocations, geolocation, storage, aiOptions } = {}) {
   const { selections, toggle, setIntensity, reset } = useArena()
   const { location, selectLocation, selectDeviceLocation } = useSelectedLocation({ storage })
   // The real reading drives the arena. No location yet means a neutral Frankâ€¦ and city.
@@ -75,6 +77,7 @@ export default function App({ airQualityOptions, searchLocations, geolocation, s
   const resetArena = () => {
     reset()
     resetDeployment()
+    explanations.resetExplanations() // aborts pending strategy/mission requests, clears both texts (12.3)
     responseEffect.clear()
     rebase(startFormIndex)
     setSceneEpoch((n) => n + 1)
@@ -99,6 +102,18 @@ export default function App({ airQualityOptions, searchLocations, geolocation, s
     }
     return out
   }, [deployed])
+  // Explanations and mission. Inputs are the air-quality view (conditions) and the deployed result and set
+  // (strategy, mission). The staged selection is deliberately not passed.
+  const explanations = useExplanations({
+    view: airQualityView,
+    location,
+    simulation,
+    deployed,
+    fetchImpl: aiOptions?.fetchImpl,
+    enabled: aiOptions?.enabled,
+    budgetLimit: aiOptions?.budgetLimit,
+    timeoutMs: aiOptions?.timeoutMs,
+  })
   const stagedDiffersFromDeployed = INTERVENTIONS.some(({ id }) => {
     const staged = selections[id]
     const stagedIntensity = staged.active && staged.intensity > 0 ? staged.intensity : null
@@ -260,6 +275,7 @@ export default function App({ airQualityOptions, searchLocations, geolocation, s
         </div>
       }
       reading={<AirQualityPanel view={airQualityView} onRetry={retry} />}
+      ai={<AiPanel ai={explanations} view={airQualityView} />}
     />
   )
 }

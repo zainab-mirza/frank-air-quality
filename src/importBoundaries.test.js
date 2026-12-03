@@ -78,15 +78,53 @@ describe('import boundaries (structure.md)', () => {
     expect(violations(dir, (i) => i.target !== null && (inside(i.target, dir) || inside(i.target, data)))).toEqual([])
   })
 
-  it('src/ai imports only its own files, data/disclaimers.js and data/missionTemplates.js', () => {
+  it('src/ai exists and imports only its own files, ../data/disclaimers.js and ../data/missionTemplates.js', () => {
     const dir = path.join(SRC, 'ai')
-    const okData = ['disclaimers', 'missionTemplates'].map((n) => path.join(SRC, 'data', n))
-    const bad = violations(dir, (i) => {
-      if (i.target === null) return false
-      if (inside(i.target, dir)) return true
-      return okData.some((p) => i.target === p || i.target === p + '.js')
+    for (const name of ['buildFacts', 'mockExplain', 'mockMission', 'validateAiOutput']) {
+      expect(fs.existsSync(path.join(dir, name + '.js')), name).toBe(true)
+    }
+    const okData = ['disclaimers', 'missionTemplates'].map((n) => path.join(SRC, 'data', n + '.js'))
+    const bad = []
+    for (const file of listFiles(dir)) {
+      for (const imp of importsOf(file)) {
+        // Bare specifiers (React, providers by alias, packages) are never allowed in src/ai.
+        if (imp.target === null) bad.push(`${rel(file)} -> ${imp.spec}`)
+        else if (inside(imp.target, dir)) continue
+        else if (!okData.includes(imp.target)) bad.push(`${rel(file)} -> ${imp.spec}`)
+      }
+    }
+    expect(bad).toEqual([])
+  })
+
+  it('the AI client lives in src/ai, imports only validateAiOutput, and is the only network code there', () => {
+    const dir = path.join(SRC, 'ai')
+    const client = path.join(dir, 'aiClient.js')
+    expect(fs.existsSync(client)).toBe(true)
+    expect(importsOf(client).map((i) => i.spec)).toEqual(['./validateAiOutput.js'])
+    for (const file of listFiles(dir)) {
+      if (file !== client) expect(fs.readFileSync(file, 'utf8'), rel(file)).not.toMatch(/\bfetch\b/)
+    }
+  })
+
+  it('the AI hooks and panel import no providers or simulation code, and the panel no hooks', () => {
+    const forbidden = ['providers', 'simulation'].map((n) => path.join(SRC, n))
+    const files = [
+      path.join(SRC, 'hooks', 'useExplanations.js'),
+      path.join(SRC, 'hooks', 'aiInputs.js'),
+      path.join(SRC, 'features', 'ai-panel', 'AiPanel.jsx'),
+    ]
+    const bad = files.flatMap((file) => {
+      expect(fs.existsSync(file), rel(file)).toBe(true)
+      return importsOf(file)
+        .filter((i) => i.target !== null && forbidden.some((f) => inside(i.target, f)))
+        .map((i) => `${rel(file)} -> ${i.spec}`)
     })
     expect(bad).toEqual([])
+  })
+
+  it('src/ai/validateAiOutput.js is pure ESM usable from Node: no env, DOM or Vite-only features', () => {
+    const text = fs.readFileSync(path.join(SRC, 'ai', 'validateAiOutput.js'), 'utf8')
+    expect(text).not.toMatch(/import\.meta|process\.|\bwindow\b|\bdocument\b|\bfetch\(/)
   })
 
   it('creature modules exist, import only src/visuals (visuals) or nothing outside src/data (data), and no React', () => {
@@ -125,6 +163,54 @@ describe('import boundaries (structure.md)', () => {
       if (inside(i.target, API)) return true
       return i.target === okValidator || i.target === okValidator + '.js'
     })
+    expect(bad).toEqual([])
+  })
+
+  it('the only src file api/ imports is src/ai/validateAiOutput.js, and its transitive imports stay pure inside src/ai', () => {
+    const fromApi = new Set()
+    for (const file of listFiles(API)) {
+      for (const imp of importsOf(file)) {
+        if (imp.target !== null && !inside(imp.target, API)) fromApi.add(rel(imp.target.endsWith('.js') ? imp.target : imp.target + '.js'))
+      }
+    }
+    expect([...fromApi]).toEqual(['src/ai/validateAiOutput.js'])
+
+    // Follow validateAiOutput's relative imports: every reachable file must be in src/ai, import only
+    // relative files and use no environment, DOM or network API.
+    const aiDir = path.join(SRC, 'ai')
+    const queue = [path.join(aiDir, 'validateAiOutput.js')]
+    const seen = new Set()
+    const bad = []
+    while (queue.length > 0) {
+      const file = queue.pop()
+      if (seen.has(file)) continue
+      seen.add(file)
+      if (!inside(file, aiDir)) {
+        bad.push(`${rel(file)}: outside src/ai`)
+        continue
+      }
+      const text = fs.readFileSync(file, 'utf8')
+      if (/import\.meta|process\.|\bwindow\b|\bdocument\b|\bfetch\(|localStorage/.test(text)) bad.push(`${rel(file)}: impure API`)
+      for (const imp of importsOf(file)) {
+        if (imp.target === null) bad.push(`${rel(file)} -> ${imp.spec}`)
+        else queue.push(imp.target.endsWith('.js') ? imp.target : imp.target + '.js')
+      }
+    }
+    expect(bad).toEqual([])
+    expect([...seen].map(rel).sort()).toEqual(['src/ai/buildFacts.js', 'src/ai/validateAiOutput.js'])
+  })
+
+  it('src/ never imports api/', () => {
+    const bad = violations(SRC, (i) => i.target === null || !inside(i.target, API))
+    expect(bad).toEqual([])
+  })
+
+  it('api/ reads GEMINI_API_KEY and LLM_MODEL only in api/_lib/env.js', () => {
+    const bad = []
+    for (const file of listFiles(API)) {
+      const text = fs.readFileSync(file, 'utf8')
+      if (/GEMINI_API_KEY|LLM_MODEL/.test(text) && rel(file) !== 'api/_lib/env.js') bad.push(rel(file))
+    }
     expect(bad).toEqual([])
   })
 

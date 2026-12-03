@@ -1,5 +1,7 @@
 import { loadEnv } from 'vite'
+import { handleAi } from './api/_lib/handleAi.js'
 import { handleHealth } from './api/_lib/handleHealth.js'
+import { AI_MAX_BODY_BYTES } from './api/_lib/validateAiRequest.js'
 import { handleWaqi } from './api/_lib/handleWaqi.js'
 import { toNodeHandler } from './api/_lib/nodeAdapter.js'
 
@@ -16,6 +18,7 @@ export function devApiProxy() {
     configureServer(server) {
       const getEnv = () => serverEnv
       server.middlewares.use('/api/waqi', toNodeHandler(handleWaqi, getEnv))
+      server.middlewares.use('/api/ai', toNodeHandler(handleAi, getEnv, { maxBodyBytes: AI_MAX_BODY_BYTES }))
       server.middlewares.use('/api/health', toNodeHandler(handleHealth, getEnv))
     },
   }

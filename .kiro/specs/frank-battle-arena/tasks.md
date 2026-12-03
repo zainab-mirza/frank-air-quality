@@ -266,24 +266,24 @@ Dependencies: M2 needs M1. M3 needs M2. M2A needs M2 and the completed tasks 3.1
     - Run the full suite (`npm run test -- --run`) and `npm run build`; the existing Simulation_Engine, state machine, hook timing, Deploy and boundary tests are unchanged and passing
     - Design: "Reduced-motion table", "Flash-safety analysis", "Testing the Living Scene", "Living Scene failure handling". Properties 40 to 49
     - _Requirements: 36.7 to 36.9, 39.8, 40.11, 41.6, 42.8, 43.9, 44.7, 45.1 to 45.13_
-  - [-] 9.9 Checkpoint: Living scene complete
+  - [x] 9.9 Checkpoint: Living scene complete
     - Run the full test suite (`npm run test -- --run`) and `npm run build`. The emergence, roaming, fog banks, Deploy reaction, Transformation burst and victory clearing work together on demo and real readings at the three desktop sizes; reduced motion shows the static equivalents; no new live region; existing tests are unchanged apart from the deliberate updates in 9.2 to 9.7. Task 4.1 starts only after this checkpoint. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 39.1 to 45.13_
 
-- [ ] 4. M4 AI layer, mocks first (Mon 30 Nov)
-  - [ ] 4.1 Implement AI core, mocks and validator with tests
+- [x] 4. M4 AI layer, mocks first (Mon 30 Nov)
+  - [x] 4.1 Implement AI core, mocks and validator with tests
     - `src/ai/` `buildFacts.js`, deterministic `mockExplain.js` (conditions and strategy), `mockMission.js` (largest contributor, template rotation, no digits), `validateAiOutput.js` (schema, length limits, id allowlist, mission target, number tokens present in facts, a few real-AQI-claim patterns); imports only `data/disclaimers.js` and `data/missionTemplates.js`
     - Table tests of accepted and rejected outputs; mocks deterministic and built only from facts, saying Modelled or Demo where applicable
     - Redesign: strategy and mission facts are built from the Simulation_Result and the Deployed_Interventions only, and carry no Creature_Form, Transformation, Hurt_Tier or Creature_Animation_State field. Add a test that no such field appears in the facts
     - _Requirements: 10.1, 10.2, 10.4 to 10.6, 10.10 to 10.15, 10.19, 11.2, 11.3, 11.8, 11.9, 16.10, 32.7, 37.7_
-  - [ ] 4.2 Implement `/api/ai` and the Gemini adapter
+  - [x] 4.2 Implement `/api/ai` and the Gemini adapter
     - `api/ai.js`, `api/_lib` `handleAi`, `validateAiRequest` (strict schema, allowlisted ids and enums, unknown keys rejected, 4 KB body), fixed prompts, thin `llmAdapter.js` (key and `LLM_MODEL` from server env), `AI_ENABLED` kill switch, token cap, 10 s timeout, best-effort limiter, server-side output validation; dev proxy mounts it. Verify Gemini model names and limits at integration time. The app works with no key
     - _Requirements: 10.7 to 10.9, 11.6, 11.7, 11.11, 26.3, 26.8, 26.9_
-  - [ ] 4.3 Build the AI panel and request policy
+  - [x] 4.3 Build the AI panel and request policy
     - `aiClient.js`, `useExplanations`, `AiPanel` (Conditions, Strategy, Mission): conditions once per loaded reading and aborted on location change; strategy only on "Explain my strategy"; mission only on "Generate mission" (disabled with a message when nothing is active); mock shown first and replaced only if valid; "Based on earlier selections" marker with a regenerate control; `AI_SESSION_REQUEST_BUDGET`; labels "Mock" or "AI-generated" and "Actual air quality" or "Simulated strategy"; health text from the static module; loading indicator; no request on slider or toggle changes
     - Redesign: the strategy and mission inputs and the selections key behind the "Based on earlier selections" marker use the Deployed_Interventions and the Simulation_Result. A change of the Staged_Selection alone neither marks an explanation nor issues a request, and Deploy, Withdraw and Reset issue no AI request (Reset aborts pending AI requests and clears the explanation and mission). Add RTL tests for these cases
     - _Requirements: 10.3, 10.14 to 10.18, 10.20, 10.21, 11.1, 11.4, 11.10, 12.3, 31.15, 32.7_
-  - [ ] 4.4 Checkpoint M4
+  - [-] 4.4 Checkpoint M4
     - Mock mode is complete with no key; validator tests pass; live Gemini is optional per the cut lines. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 5. M5 Art and basics polish (Mon 30 Nov to Tue 1 Dec)

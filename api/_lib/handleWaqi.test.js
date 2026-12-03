@@ -175,7 +175,10 @@ describe('handleWaqi', () => {
 
 describe('handleHealth', () => {
   it('reports flags only and no secrets', () => {
-    const res = handleHealth({ method: 'GET' }, { env: { ...env, AI_ENABLED: 'true' } })
+    const res = handleHealth(
+      { method: 'GET' },
+      { env: { ...env, AI_ENABLED: 'true', GEMINI_API_KEY: 'k-health-test', LLM_MODEL: 'some-model' } },
+    )
     expect(res.body).toEqual({ ok: true, waqiConfigured: true, aiEnabled: true })
     expect(serialize(res)).not.toContain(TOKEN)
     expect(res.headers['Cache-Control']).toBe('no-store')

@@ -13,7 +13,7 @@ No secrets belong in this file, in the repo or in the client bundle.
 | Output directory | `dist` |
 | Node.js version | 22.x (Vite 8 needs Node 20.19+ or 22.12+) |
 
-`api/waqi.js` and `api/health.js` deploy automatically as serverless functions. Files under `api/_lib/` are not routes.
+`api/waqi.js`, `api/ai.js` and `api/health.js` deploy automatically as serverless functions. Files under `api/_lib/` are not routes.
 
 ## Environment variables (Vercel dashboard, Settings, Environment Variables)
 
@@ -24,7 +24,8 @@ All are server-side only. Never create a `VITE_` variable for a secret (VITE_ va
 | none required | | The public app needs no variable. Chain: Open-Meteo (Modelled), then Demo Data. |
 | `WAQI_TOKEN` | **Do not set** | WAQI is not cleared for the public build (`docs/provider-spike.md`). Local development only (`.env.local`). |
 | `ALLOWED_ORIGIN` | Optional | CORS origin for `/api`. The public app is same-origin and does not need it. |
-| `GEMINI_API_KEY`, `LLM_MODEL`, `AI_ENABLED` | Optional, reserved for the AI task (4.x) | Not read by any endpoint yet. The app works without them (mock mode). Set only when the AI endpoint ships. |
+| `GEMINI_API_KEY`, `LLM_MODEL`, `AI_ENABLED` | Optional | Read only by `/api/ai`, server side. AI is off unless `AI_ENABLED=true` and both the key and the model name are set. The app works without them (mock mode). Set a vendor-side budget cap. Check the model name and limits in the Gemini docs when enabling. |
+| `AI_TIMEOUT_MS`, `AI_DAILY_CAP` | Optional | Upstream timeout (default 10000 ms) and best-effort per-instance daily request cap (default 300). |
 
 ## Security headers (`vercel.json`)
 
@@ -61,7 +62,7 @@ object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 ## Behaviour without keys
 
 - No `WAQI_TOKEN`: the client never calls `/api/waqi` (`PROVIDER_CHAIN.primary` is `null`). If called directly, the proxy returns a normalized `config_missing` error (HTTP 500, no detail, `Cache-Control: no-store`) and makes no upstream call.
-- No AI key: mock explanations and missions are used.
+- No AI key: mock explanations and missions are used. The AI panel still shows the mock text, labelled "Mock explanation" or "Mock mission", with the note "AI unavailable, showing mock text." (the client posts to same-origin `/api/ai`, which `connect-src 'self'` allows; at most 20 requests per page session).
 - Open-Meteo unreachable: the app shows the Demo Banner with a reason and Retry.
 
 ## Post-deploy smoke checks
